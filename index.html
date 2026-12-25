@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f2eee6">
+  <meta name="description" content="A minimalist physical glass hourglass. Flip to restart, tilt to shift flow and sand slope, with subtle sand audio and zero countdown anxiety.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hourglass">
+  <meta property="og:description" content="A minimalist physical glass hourglass. Flip to restart, tilt to shift flow and sand slope, with subtle sand audio and zero countdown anxiety.">
+  <title>Hourglass</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="fatalError" class="fatal-error" role="alert" hidden>
+    <p data-text="fatalText">Something unexpected happened. Your preferences can be reset to recover.</p>
+    <button id="fatalReset" type="button" data-text="fatalReset">Reset &amp; reload</button>
+  </div>
+
+  <main>
+    <header>
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appName">Hourglass</strong>
+        <span class="release-meta" dir="ltr"><small id="version"></small> <small class="beta-tag">· Beta</small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="stage" aria-label="Hourglass">
+      <canvas id="hourglass" role="img" aria-label="Hourglass"></canvas>
+      <p id="stateNote" class="state-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="controls" aria-label="Controls">
+      <div id="presets" class="presets" role="group" aria-label="Duration">
+        <button id="preset1" type="button" class="preset" data-min="1" aria-pressed="false">1<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset3" type="button" class="preset" data-min="3" aria-pressed="false">3<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset5" type="button" class="preset" data-min="5" aria-pressed="true">5<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset15" type="button" class="preset" data-min="15" aria-pressed="false">15<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset25" type="button" class="preset" data-min="25" aria-pressed="false">25<span class="unit" data-text="minShort">m</span></button>
+      </div>
+
+      <div class="dock">
+        <div id="sandPicker" class="sands" role="group" aria-label="Sand color">
+          <button id="sandSilica" type="button" class="swatch" data-sand="silica" aria-label="Silica white sand" aria-pressed="false"><span class="dot dot-silica" aria-hidden="true"></span></button>
+          <button id="sandIron" type="button" class="swatch" data-sand="iron" aria-label="Black iron sand" aria-pressed="false"><span class="dot dot-iron" aria-hidden="true"></span></button>
+          <button id="sandAmber" type="button" class="swatch" data-sand="amber" aria-label="Warm golden sand" aria-pressed="true"><span class="dot dot-amber" aria-hidden="true"></span></button>
+        </div>
+
+        <button id="flipBtn" type="button" class="flip-btn" aria-label="Flip hourglass 180 degrees">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5"/>
+            <path d="M20 4v4.5h-4.5"/>
+          </svg>
+          <span class="sr-only" data-text="flip">Flip</span>
+        </button>
+
+        <div class="utility-btns">
+          <button id="muteBtn" type="button" class="icon-btn" aria-label="Mute sand sound" aria-pressed="false">
+            <svg id="iconSoundOn" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.6 5.6a9 9 0 0 1 0 12.8"/>
+            </svg>
+            <svg id="iconSoundOff" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M21 9l-6 6"/>
+              <path d="M15 9l6 6"/>
+            </svg>
+          </button>
+          <button id="pauseBtn" type="button" class="icon-btn" aria-label="Pause" aria-pressed="false">
+            <svg id="iconPause" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+              <path d="M9 6v12"/>
+              <path d="M15 6v12"/>
+            </svg>
+            <svg id="iconPlay" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M8 5.5l10 6.5-10 6.5V5.5z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <button id="shareBtn" type="button" class="share-btn">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12"/>
+        <path d="M7.5 7.5L12 3l4.5 4.5"/>
+        <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+      </svg>
+      <span data-text="share">Share this preset</span>
+    </button>
+
+    <section class="prefs" aria-labelledby="prefsTitle">
+      <h3 id="prefsTitle" data-text="prefsTitle">Preferences</h3>
+      <div class="pref-row">
+        <span data-text="motionLabel">Flip &amp; tilt sensor</span>
+        <button id="motionToggle" type="button" class="pill-toggle" aria-pressed="false" data-text="off">Off</button>
+      </div>
+      <p id="motionStatus" class="pref-note" role="status"></p>
+
+      <div class="pref-row">
+        <span data-text="chimeLabel">Gentle end chime</span>
+        <button id="chimeToggle" type="button" class="pill-toggle" aria-pressed="true" data-text="on">On</button>
+      </div>
+
+      <div class="pref-row">
+        <span data-text="resetLabel">Refill top bulb</span>
+        <button id="resetBtn" type="button" class="pill-toggle" data-text="resetFull">Reset</button>
+      </div>
+
+      <p id="wakeNote" class="pref-note"></p>
+    </section>
+
+    <section class="guide-body">
+      <p data-text="guideFlip"></p>
+      <p data-text="guideTilt"></p>
+      <p data-text="guideSand"></p>
+      <p data-text="guideSound"></p>
+      <p data-text="guideWake"></p>
+      <p data-text="guideKeys"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="sand-glass.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sand-glass&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>

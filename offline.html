@@ -1,0 +1,3544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f2eee6">
+  <meta name="description" content="A minimalist physical glass hourglass. Flip to restart, tilt to shift flow and sand slope, with subtle sand audio and zero countdown anxiety.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hourglass">
+  <meta property="og:description" content="A minimalist physical glass hourglass. Flip to restart, tilt to shift flow and sand slope, with subtle sand audio and zero countdown anxiety.">
+  <title>Hourglass</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f2eee6;
+  --surface: #fbf9f4;
+  --ink: #2c2924;
+  --muted: #665f55;
+  --accent: #3d372f;
+  --accent-ink: #fbf9f4;
+  --line: #dbd5c8;
+  --chip-bg: #e7e2d7;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 5svh, 58px); }
+}
+
+@media (max-height: 520px) {
+  :root { --top-gap: 18px; }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(circle at 50% 38%, #f8f5ef 0%, var(--bg) 62%, #e8e2d6 100%);
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 44rem);
+  min-width: 0;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(16px, env(safe-area-inset-bottom, 0px)));
+  display: grid;
+  grid-template-rows: auto minmax(260px, 1fr) auto;
+  grid-template-areas:
+    "header"
+    "stage"
+    "controls";
+  gap: clamp(8px, 1.8vh, 18px);
+}
+
+header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+@media (min-width: 560px) {
+  .brand-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+}
+
+#appTitle {
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.release-meta {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.release-meta small {
+  font-size: inherit;
+}
+
+.byline {
+  opacity: 0.86;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+button, select, #offline, .share-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--chip-bg);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease, opacity 160ms ease;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+button:hover:not(:disabled), select:hover, #offline:hover {
+  background: #ded8cb;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 8.8rem;
+  font-size: 0.88rem;
+  padding-inline: 10px 6px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#help {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.stage {
+  grid-area: stage;
+  display: grid;
+  grid-template-rows: 1fr 1.65rem;
+  align-items: center;
+  justify-items: center;
+  min-height: 0;
+  position: relative;
+}
+
+#hourglass {
+  width: 100%;
+  height: 100%;
+  max-width: 440px;
+  max-height: 540px;
+  display: block;
+  touch-action: pan-y;
+}
+
+.state-note {
+  margin: 0;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.controls {
+  grid-area: controls;
+  display: grid;
+  gap: 14px;
+  padding-bottom: max(4px, 0.5vh);
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+
+.preset {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.94rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.preset .unit {
+  font-size: 0.8em;
+  margin-inline-start: 1px;
+  opacity: 0.85;
+}
+
+.preset[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.preset[aria-pressed="true"]:hover {
+  background: #2f2a24;
+}
+
+.dock {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 28rem);
+  margin-inline: auto;
+}
+
+.sands {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.swatch {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.swatch:hover {
+  background: rgba(61, 55, 47, 0.08);
+}
+
+.dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: block;
+  border: 1.5px solid rgba(44, 41, 36, 0.25);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.14);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.dot-silica {
+  background: radial-gradient(circle at 35% 32%, #f4efe4 0%, #dcd4c4 65%, #bfb5a3 100%);
+}
+
+.dot-iron {
+  background: radial-gradient(circle at 35% 32%, #505356 0%, #26282b 65%, #121315 100%);
+}
+
+.dot-amber {
+  background: radial-gradient(circle at 35% 32%, #e6c789 0%, #c79d58 65%, #9c7232 100%);
+}
+
+.swatch[aria-pressed="true"] .dot {
+  transform: scale(1.1);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3.5px var(--accent),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
+.flip-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  box-shadow: 0 6px 18px rgba(44, 41, 36, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.flip-btn:hover:not(:disabled) {
+  background: #2f2a24;
+}
+
+.flip-btn.complete-pulse {
+  animation: gentle-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes gentle-pulse {
+  0%, 100% { box-shadow: 0 6px 18px rgba(44, 41, 36, 0.18), 0 0 0 0 rgba(199, 157, 88, 0.0); }
+  50% { box-shadow: 0 8px 22px rgba(44, 41, 36, 0.22), 0 0 0 9px rgba(199, 157, 88, 0.24); }
+}
+
+.utility-btns {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--chip-bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.icon-btn[aria-pressed="true"] {
+  background: #d8d1c2;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Mobile landscape: side-by-side glass & controls */
+@media (orientation: landscape) and (max-height: 540px) {
+  main {
+    width: min(100%, 56rem);
+    grid-template-columns: minmax(220px, 1.05fr) minmax(240px, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "header header"
+      "stage controls";
+    align-items: center;
+    gap: 10px 24px;
+  }
+
+  #hourglass {
+    max-height: calc(100dvh - 108px);
+  }
+
+  .controls {
+    align-content: center;
+    gap: 20px;
+  }
+
+  .dock {
+    width: 100%;
+  }
+}
+
+/* Narrow phone spacing tweak */
+@media (max-width: 390px) {
+  .dock {
+    gap: 6px;
+  }
+  .flip-btn {
+    width: 58px;
+    height: 58px;
+  }
+  .presets {
+    gap: 6px;
+  }
+}
+
+/* Non-shifting floating Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 8px);
+  transform: translateX(-50%);
+  max-width: min(90vw, 24rem);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.88rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  z-index: 40;
+  text-align: center;
+  white-space: normal;
+}
+
+.fatal-error {
+  position: fixed;
+  inset: auto 16px 16px 16px;
+  z-index: 50;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: #3d2420;
+  color: #fff6f4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.fatal-error p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.fatal-error button {
+  background: #fff6f4;
+  color: #3d2420;
+  font-weight: 600;
+}
+
+/* Dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 18px 48px rgba(32, 28, 22, 0.22);
+}
+
+dialog::backdrop {
+  background: rgba(34, 31, 26, 0.36);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#close {
+  width: var(--tap-min);
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.share-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.share-btn:hover {
+  background: #2f2a24;
+}
+
+.prefs {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding-block: 12px;
+  margin-bottom: 14px;
+}
+
+.prefs h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+}
+
+.pill-toggle {
+  min-width: 72px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pill-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.pref-note {
+  margin: 4px 0 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.pref-note:empty {
+  display: none;
+}
+
+.guide-body p {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+h3 {
+  margin: 14px 0 4px;
+  font-size: 0.98rem;
+}
+
+p {
+  margin: 4px 0 10px;
+}
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 14px; border-radius: 12px; background: var(--chip-bg); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; color: var(--muted); }
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--chip-bg); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a, footer summary {
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="fatalError" class="fatal-error" role="alert" hidden>
+    <p data-text="fatalText">Something unexpected happened. Your preferences can be reset to recover.</p>
+    <button id="fatalReset" type="button" data-text="fatalReset">Reset &amp; reload</button>
+  </div>
+
+  <main>
+    <header>
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appName">Hourglass</strong>
+        <span class="release-meta" dir="ltr"><small id="version"></small> <small class="beta-tag">· Beta</small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="stage" aria-label="Hourglass">
+      <canvas id="hourglass" role="img" aria-label="Hourglass"></canvas>
+      <p id="stateNote" class="state-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="controls" aria-label="Controls">
+      <div id="presets" class="presets" role="group" aria-label="Duration">
+        <button id="preset1" type="button" class="preset" data-min="1" aria-pressed="false">1<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset3" type="button" class="preset" data-min="3" aria-pressed="false">3<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset5" type="button" class="preset" data-min="5" aria-pressed="true">5<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset15" type="button" class="preset" data-min="15" aria-pressed="false">15<span class="unit" data-text="minShort">m</span></button>
+        <button id="preset25" type="button" class="preset" data-min="25" aria-pressed="false">25<span class="unit" data-text="minShort">m</span></button>
+      </div>
+
+      <div class="dock">
+        <div id="sandPicker" class="sands" role="group" aria-label="Sand color">
+          <button id="sandSilica" type="button" class="swatch" data-sand="silica" aria-label="Silica white sand" aria-pressed="false"><span class="dot dot-silica" aria-hidden="true"></span></button>
+          <button id="sandIron" type="button" class="swatch" data-sand="iron" aria-label="Black iron sand" aria-pressed="false"><span class="dot dot-iron" aria-hidden="true"></span></button>
+          <button id="sandAmber" type="button" class="swatch" data-sand="amber" aria-label="Warm golden sand" aria-pressed="true"><span class="dot dot-amber" aria-hidden="true"></span></button>
+        </div>
+
+        <button id="flipBtn" type="button" class="flip-btn" aria-label="Flip hourglass 180 degrees">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5"/>
+            <path d="M20 4v4.5h-4.5"/>
+          </svg>
+          <span class="sr-only" data-text="flip">Flip</span>
+        </button>
+
+        <div class="utility-btns">
+          <button id="muteBtn" type="button" class="icon-btn" aria-label="Mute sand sound" aria-pressed="false">
+            <svg id="iconSoundOn" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.6 5.6a9 9 0 0 1 0 12.8"/>
+            </svg>
+            <svg id="iconSoundOff" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M21 9l-6 6"/>
+              <path d="M15 9l6 6"/>
+            </svg>
+          </button>
+          <button id="pauseBtn" type="button" class="icon-btn" aria-label="Pause" aria-pressed="false">
+            <svg id="iconPause" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+              <path d="M9 6v12"/>
+              <path d="M15 6v12"/>
+            </svg>
+            <svg id="iconPlay" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M8 5.5l10 6.5-10 6.5V5.5z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <button id="shareBtn" type="button" class="share-btn">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12"/>
+        <path d="M7.5 7.5L12 3l4.5 4.5"/>
+        <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+      </svg>
+      <span data-text="share">Share this preset</span>
+    </button>
+
+    <section class="prefs" aria-labelledby="prefsTitle">
+      <h3 id="prefsTitle" data-text="prefsTitle">Preferences</h3>
+      <div class="pref-row">
+        <span data-text="motionLabel">Flip &amp; tilt sensor</span>
+        <button id="motionToggle" type="button" class="pill-toggle" aria-pressed="false" data-text="off">Off</button>
+      </div>
+      <p id="motionStatus" class="pref-note" role="status"></p>
+
+      <div class="pref-row">
+        <span data-text="chimeLabel">Gentle end chime</span>
+        <button id="chimeToggle" type="button" class="pill-toggle" aria-pressed="true" data-text="on">On</button>
+      </div>
+
+      <div class="pref-row">
+        <span data-text="resetLabel">Refill top bulb</span>
+        <button id="resetBtn" type="button" class="pill-toggle" data-text="resetFull">Reset</button>
+      </div>
+
+      <p id="wakeNote" class="pref-note"></p>
+    </section>
+
+    <section class="guide-body">
+      <p data-text="guideFlip"></p>
+      <p data-text="guideTilt"></p>
+      <p data-text="guideSand"></p>
+      <p data-text="guideSound"></p>
+      <p data-text="guideWake"></p>
+      <p data-text="guideKeys"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sand-glass&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Hourglass",
+    "minShort": "m",
+    "flip": "Flip",
+    "flipLabel": "Flip hourglass 180 degrees",
+    "muteLabel": "Mute sand sound",
+    "unmuteLabel": "Unmute sand sound",
+    "pauseLabel": "Pause",
+    "resumeLabel": "Resume",
+    "durationLabel": "Duration",
+    "sandPickerLabel": "Sand color",
+    "sandSilica": "Silica white sand",
+    "sandIron": "Black iron sand",
+    "sandAmber": "Warm golden sand",
+    "presetLabel": "{n} minutes",
+    "statePaused": "Paused",
+    "stateComplete": "Complete — flip to restart",
+    "stateHeld": "Tilted past flow angle",
+    "stateTilt": "Tilt {deg}°",
+    "share": "Share this preset",
+    "shareCopied": "Preset link copied.",
+    "shareFailed": "Could not copy link.",
+    "presetChanged": "Switched to {n} min.",
+    "undo": "Undo",
+    "prefsTitle": "Preferences",
+    "motionLabel": "Flip & tilt sensor",
+    "on": "On",
+    "off": "Off",
+    "motionOn": "Motion sensors active. Flip upside down to reverse sand.",
+    "motionOff": "Motion sensors off. Use the Flip button or arrow keys.",
+    "motionUnsupported": "Motion sensors are unavailable on this device. Use Flip or ←/→ keys.",
+    "motionDenied": "Motion permission was declined. Allow it in browser settings or use Flip.",
+    "chimeLabel": "Gentle end chime",
+    "resetLabel": "Refill top bulb",
+    "resetFull": "Reset",
+    "resetDone": "Sand refilled.",
+    "wakeActive": "Screen stays awake while sand is flowing.",
+    "wakeUnsupported": "Screen Wake Lock is not supported in this browser.",
+    "guideFlip": "**Flip**: Turn your phone 180° (when sensors are on) or tap **Flip** to reverse the remaining sand. When empty, flipping restarts the full cycle.",
+    "guideTilt": "**Tilt**: Gently leaning the phone shifts the sand slope and slows the stream through the neck. Past **72°**, the sand rests. On desktop, press **← / →** or drag across the glass.",
+    "guideSand": "**Sand**: Switch anytime between **Silica**, **Iron**, and **Amber** mineral grains. Choose **1, 3, 5, 15, or 25 minutes** to reset calmly without countdown digits.",
+    "guideSound": "**Sound**: Subtle procedural sand whispers play only while flowing and unmuted. Background tabs keep exact time while audio pauses cleanly.",
+    "guideWake": "**Wake Lock**: While sand flows, the browser asks the screen to stay awake. No silent audio keep-awake is ever used.",
+    "guideKeys": "**Shortcuts**: **Space / Enter** flip · **P** pause · **M** mute · **1–5** durations · **← / →** tilt · **0** level · **?** help · **Ctrl/⌘+S** offline HTML.",
+    "fatalText": "Something unexpected happened. Reset preferences to recover.",
+    "fatalReset": "Reset & reload",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "實體沙漏",
+    "minShort": "分",
+    "flip": "翻轉",
+    "flipLabel": "翻轉沙漏 180 度",
+    "muteLabel": "靜音沙聲",
+    "unmuteLabel": "開啟沙聲",
+    "pauseLabel": "暫停",
+    "resumeLabel": "繼續",
+    "durationLabel": "時長",
+    "sandPickerLabel": "砂色",
+    "sandSilica": "白矽砂",
+    "sandIron": "黑鐵砂",
+    "sandAmber": "暖金砂",
+    "presetLabel": "{n} 分鐘",
+    "statePaused": "已暫停",
+    "stateComplete": "已漏完，翻轉即可重漏",
+    "stateHeld": "傾角過大，砂粒暫止",
+    "stateTilt": "傾角 {deg}°",
+    "share": "分享目前設定",
+    "shareCopied": "已複製設定連結。",
+    "shareFailed": "無法複製連結。",
+    "presetChanged": "已切換為 {n} 分鐘。",
+    "undo": "復原",
+    "prefsTitle": "偏好設定",
+    "motionLabel": "翻轉與傾斜感測",
+    "on": "開啟",
+    "off": "關閉",
+    "motionOn": "已啟用動態感測，翻轉手機 180° 即可反向重漏。",
+    "motionOff": "已關閉感測，可按翻轉鍵或使用方向鍵。",
+    "motionUnsupported": "此裝置不支援動態感測，請改用翻轉鍵或 ←／→ 鍵。",
+    "motionDenied": "未取得動態感測權限，請於瀏覽器設定允許或改用翻轉鍵。",
+    "chimeLabel": "漏完輕響提示",
+    "resetLabel": "裝滿上層細砂",
+    "resetFull": "重填",
+    "resetDone": "已重填上層細砂。",
+    "wakeActive": "流動期間會嘗試防止螢幕自動休眠。",
+    "wakeUnsupported": "此瀏覽器不支援螢幕防休眠（Wake Lock）。",
+    "guideFlip": "**翻轉**：開啟感測後將手機翻轉 **180°**，或點擊**翻轉**鍵即可交換上下層剩餘細砂；漏完後翻轉即重新計時。",
+    "guideTilt": "**傾斜**：微傾手機會改變沙堆斜面角度並減緩流速，傾斜超過 **72°** 砂粒會靜止。電腦可用 **←／→** 或橫向拖曳玻璃體驗。",
+    "guideSand": "**砂色與時長**：可隨時切換**白矽砂**、**黑鐵砂**與**暖金砂**，選擇 **1／3／5／15／25 分鐘**，不顯示倒數數字消除焦慮。",
+    "guideSound": "**細微沙聲**：僅在流動且未靜音時播放合成細沙流動聲；切換分頁或鎖屏期間聲音會暫停，經過時間仍準確銜接。",
+    "guideWake": "**防休眠**：僅使用瀏覽器原生 **Wake Lock**，絕不使用無聲音訊防休眠。",
+    "guideKeys": "**快捷鍵**：**空白鍵／Enter** 翻轉 · **P** 暫停 · **M** 靜音 · **1–5** 切換時長 · **←／→** 微傾 · **0** 歸正 · **?** 說明 · **Ctrl/⌘+S** 下載離線版。",
+    "fatalText": "發生未預期錯誤，可重設偏好設定以恢復運作。",
+    "fatalReset": "重設並重新載入",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "实体沙漏",
+    "minShort": "分",
+    "flip": "翻转",
+    "flipLabel": "翻转沙漏 180 度",
+    "muteLabel": "静音沙声",
+    "unmuteLabel": "开启沙声",
+    "pauseLabel": "暂停",
+    "resumeLabel": "继续",
+    "durationLabel": "时长",
+    "sandPickerLabel": "砂色",
+    "sandSilica": "白硅砂",
+    "sandIron": "黑铁砂",
+    "sandAmber": "暖金砂",
+    "presetLabel": "{n} 分钟",
+    "statePaused": "已暂停",
+    "stateComplete": "已漏完，翻转即可重漏",
+    "stateHeld": "倾角过大，砂粒暂止",
+    "stateTilt": "倾角 {deg}°",
+    "share": "分享当前设置",
+    "shareCopied": "已复制设置链接。",
+    "shareFailed": "无法复制链接。",
+    "presetChanged": "已切换为 {n} 分钟。",
+    "undo": "撤销",
+    "prefsTitle": "偏好设置",
+    "motionLabel": "翻转与倾斜传感",
+    "on": "开启",
+    "off": "关闭",
+    "motionOn": "已启用动态传感，翻转手机 180° 即可反向重漏。",
+    "motionOff": "已关闭传感，可按翻转键或使用方向键。",
+    "motionUnsupported": "此设备不支持动态传感，请使用翻转键或 ←／→ 键。",
+    "motionDenied": "未获得动态传感权限，请在浏览器设置中允许或使用翻转键。",
+    "chimeLabel": "漏完轻响提示",
+    "resetLabel": "装满上层细砂",
+    "resetFull": "重填",
+    "resetDone": "已重填上层细砂。",
+    "wakeActive": "流动期间会尝试防止屏幕自动休眠。",
+    "wakeUnsupported": "此浏览器不支持屏幕防休眠（Wake Lock）。",
+    "guideFlip": "**翻转**：开启传感后将手机翻转 **180°**，或点击**翻转**键即可交换上下层剩余细砂；漏完后翻转即重新计时。",
+    "guideTilt": "**倾斜**：微倾手机会改变沙堆斜面角度并减缓流速，倾斜超过 **72°** 砂粒会静止。电脑可用 **←／→** 或横向拖动玻璃体验。",
+    "guideSand": "**砂色与时长**：可随时切换**白硅砂**、**黑铁砂**与**暖金砂**，选择 **1／3／5／15／25 分钟**，不显示倒计时数字消除焦虑。",
+    "guideSound": "**细微沙声**：仅在流动且未静音时播放合成细沙流动声；切换标签页或锁屏期间声音会暂停，经过时间仍准确衔接。",
+    "guideWake": "**防休眠**：仅使用浏览器原生 **Wake Lock**，绝不使用无声音频防休眠。",
+    "guideKeys": "**快捷键**：**空格／Enter** 翻转 · **P** 暂停 · **M** 静音 · **1–5** 切换时长 · **←／→** 微倾 · **0** 归正 · **?** 说明 · **Ctrl/⌘+S** 下载离线版。",
+    "fatalText": "发生意外错误，可重置偏好设置以恢复运行。",
+    "fatalReset": "重置并重新加载",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "砂時計",
+    "minShort": "分",
+    "flip": "反転",
+    "flipLabel": "砂時計を180度反転",
+    "muteLabel": "砂の音を消音",
+    "unmuteLabel": "砂の音を再生",
+    "pauseLabel": "一時停止",
+    "resumeLabel": "再開",
+    "durationLabel": "時間",
+    "sandPickerLabel": "砂の色",
+    "sandSilica": "白珪砂",
+    "sandIron": "黒鉄砂",
+    "sandAmber": "琥珀金砂",
+    "presetLabel": "{n}分",
+    "statePaused": "一時停止中",
+    "stateComplete": "完了 — 反転して再開",
+    "stateHeld": "傾きにより停止中",
+    "stateTilt": "傾き {deg}°",
+    "share": "この設定を共有",
+    "shareCopied": "設定リンクをコピーしました。",
+    "shareFailed": "リンクをコピーできませんでした。",
+    "presetChanged": "{n}分に切り替えました。",
+    "undo": "元に戻す",
+    "prefsTitle": "設定",
+    "motionLabel": "反転・傾きセンサー",
+    "on": "オン",
+    "off": "オフ",
+    "motionOn": "センサー有効。本体を180°返すと砂が逆流します。",
+    "motionOff": "センサー無効。反転ボタンか矢印キーを使ってください。",
+    "motionUnsupported": "この端末はモーションセンサー非対応です。反転ボタンや ←/→ キーを使えます。",
+    "motionDenied": "センサー許可が拒否されました。ブラウザ設定で許可するか反転ボタンを使ってください。",
+    "chimeLabel": "終了時の静かなチャイム",
+    "resetLabel": "上部に砂を戻す",
+    "resetFull": "リセット",
+    "resetDone": "砂を上部に戻しました。",
+    "wakeActive": "砂が流れている間、画面のスリープを抑止します。",
+    "wakeUnsupported": "このブラウザは Wake Lock に対応していません。",
+    "guideFlip": "**反転**: センサーをオンにして本体を **180°** 返すか、**反転**ボタンを押すと上下の砂が入れ替わります。落ちきった後の反転で最初からやり直せます。",
+    "guideTilt": "**傾き**: 少し傾けると砂山の角度と流れの速さが変化し、**72°** を超えると止まります。PC では **← / →** キーや横ドラッグで体験できます。",
+    "guideSand": "**砂と時間**: **白珪砂・黒鉄砂・琥珀金砂**をいつでも切り替えられます。**1・3・5・15・25分**から選べ、カウントダウン数字の焦りをなくします。",
+    "guideSound": "**砂の音**: 流れ中かつ消音オフのときだけ繊細な砂の音を合成します。バックグラウンドでも経過時間は正確に保たれます。",
+    "guideWake": "**スリープ防止**: ネイティブの **Wake Lock** のみを使用し、無音オーディオは使いません。",
+    "guideKeys": "**ショートカット**: **Space / Enter** 反転 · **P** 一時停止 · **M** 消音 · **1–5** 時間 · **← / →** 傾き · **0** 水平 · **?** ヘルプ · **Ctrl/⌘+S** オフライン保存。",
+    "fatalText": "予期しないエラーが発生しました。設定をリセットして復旧できます。",
+    "fatalReset": "リセットして再読み込み",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "모래시계",
+    "minShort": "분",
+    "flip": "뒤집기",
+    "flipLabel": "모래시계 180도 뒤집기",
+    "muteLabel": "모래 소리 끄기",
+    "unmuteLabel": "모래 소리 켜기",
+    "pauseLabel": "일시정지",
+    "resumeLabel": "계속",
+    "durationLabel": "시간",
+    "sandPickerLabel": "모래 색상",
+    "sandSilica": "백규사",
+    "sandIron": "흑철사",
+    "sandAmber": "호박 금사",
+    "presetLabel": "{n}분",
+    "statePaused": "일시정지됨",
+    "stateComplete": "완료 — 뒤집어서 다시 시작",
+    "stateHeld": "기울어져 흐름 멈춤",
+    "stateTilt": "기울기 {deg}°",
+    "share": "이 설정 공유",
+    "shareCopied": "설정 링크가 복사되었습니다.",
+    "shareFailed": "링크를 복사할 수 없습니다.",
+    "presetChanged": "{n}분으로 전환했습니다.",
+    "undo": "실행 취소",
+    "prefsTitle": "환경설정",
+    "motionLabel": "뒤집기·기울기 센서",
+    "on": "켜짐",
+    "off": "꺼짐",
+    "motionOn": "센서가 켜졌습니다. 기기를 180° 뒤집으면 모래가 다시 흐릅니다.",
+    "motionOff": "센서가 꺼져 있습니다. 뒤집기 버튼이나 방향키를 사용하세요.",
+    "motionUnsupported": "이 기기에서는 모션 센서를 사용할 수 없습니다. 뒤집기나 ←/→ 키를 사용하세요.",
+    "motionDenied": "센서 권한이 거부되었습니다. 브라우저 설정에서 허용하거나 뒤집기 버튼을 사용하세요.",
+    "chimeLabel": "완료 알림음",
+    "resetLabel": "위쪽 채우기",
+    "resetFull": "초기화",
+    "resetDone": "모래를 위쪽에 다시 채웠습니다.",
+    "wakeActive": "모래가 흐르는 동안 화면 꺼짐을 방지합니다.",
+    "wakeUnsupported": "이 브라우저는 화면 유지(Wake Lock)를 지원하지 않습니다.",
+    "guideFlip": "**뒤집기**: 센서를 켠 뒤 기기를 **180°** 돌리거나 **뒤집기** 버튼을 누르면 남은 모래가 반전됩니다. 다 떨어지면 다시 처음부터 흐릅니다.",
+    "guideTilt": "**기울기**: 기기를 기울이면 모래 경사각과 속도가 달라지며 **72°** 이상 기울이면 멈춥니다. 데스크톱에서는 **← / →** 키나 드래그로 체험할 수 있습니다.",
+    "guideSand": "**모래와 시간**: **백규사·흑철사·호박 금사**를 언제든 바꿀 수 있으며 **1·3·5·15·25분**을 지원합니다. 숫자 카운트다운을 숨겨 집중을 돕습니다.",
+    "guideSound": "**소리**: 모래가 흐르고 음소거가 꺼져 있을 때만 미세한 사운드가 재생됩니다. 백그라운드에서도 시간은 정확히 유지됩니다.",
+    "guideWake": "**화면 유지**: 기본 **Wake Lock**만 사용하며 무음 오디오 트릭은 사용하지 않습니다.",
+    "guideKeys": "**단축키**: **Space / Enter** 뒤집기 · **P** 일시정지 · **M** 음소거 · **1–5** 시간 · **← / →** 기울기 · **0** 수평 · **?** 도움말 · **Ctrl/⌘+S** 오프라인 저장.",
+    "fatalText": "예상치 못한 오류가 발생했습니다. 설정을 초기화하여 복구할 수 있습니다.",
+    "fatalReset": "초기화 및 새로고침",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Reloj de arena",
+    "minShort": "m",
+    "flip": "Girar",
+    "flipLabel": "Girar el reloj 180 grados",
+    "muteLabel": "Silenciar sonido de arena",
+    "unmuteLabel": "Activar sonido de arena",
+    "pauseLabel": "Pausar",
+    "resumeLabel": "Reanudar",
+    "durationLabel": "Duración",
+    "sandPickerLabel": "Color de arena",
+    "sandSilica": "Arena blanca de sílice",
+    "sandIron": "Arena negra de hierro",
+    "sandAmber": "Arena dorada cálida",
+    "presetLabel": "{n} minutos",
+    "statePaused": "En pausa",
+    "stateComplete": "Completo — gira para reiniciar",
+    "stateHeld": "Inclinado fuera del flujo",
+    "stateTilt": "Inclinación {deg}°",
+    "share": "Compartir este ajuste",
+    "shareCopied": "Enlace copiado.",
+    "shareFailed": "No se pudo copiar el enlace.",
+    "presetChanged": "Cambiado a {n} min.",
+    "undo": "Deshacer",
+    "prefsTitle": "Preferencias",
+    "motionLabel": "Sensor de giro e inclinación",
+    "on": "Sí",
+    "off": "No",
+    "motionOn": "Sensores activos. Voltea el teléfono para invertir la arena.",
+    "motionOff": "Sensores apagados. Usa Girar o las flechas.",
+    "motionUnsupported": "Sensores no disponibles en este dispositivo. Usa Girar o ←/→.",
+    "motionDenied": "Permiso de movimiento denegado. Actívalo en el navegador o usa Girar.",
+    "chimeLabel": "Aviso suave al finalizar",
+    "resetLabel": "Rellenar arriba",
+    "resetFull": "Reiniciar",
+    "resetDone": "Arena recargada.",
+    "wakeActive": "La pantalla sigue activa mientras fluye la arena.",
+    "wakeUnsupported": "Este navegador no admite Wake Lock.",
+    "guideFlip": "**Girar**: Activa los sensores y voltea el móvil **180°**, o pulsa **Girar** para invertir la arena restante.",
+    "guideTilt": "**Inclinar**: Al inclinar suavemente el teléfono cambian la pendiente y la velocidad. Más de **72°** detiene el flujo. En escritorio usa **← / →** o arrastra.",
+    "guideSand": "**Arena**: Alterna entre **Sílice**, **Hierro** y **Ámbar**. Elige **1, 3, 5, 15 o 25 min** sin ansiedad por dígitos.",
+    "guideSound": "**Sonido**: Susurro sintético de arena solo mientras fluye y sin silencio.",
+    "guideWake": "**Pantalla activa**: Usa únicamente **Wake Lock** nativo, sin audio silencioso.",
+    "guideKeys": "**Atajos**: **Espacio / Enter** girar · **P** pausa · **M** silencio · **1–5** duración · **← / →** inclinar · **0** nivelar · **?** ayuda · **Ctrl/⌘+S** HTML sin conexión.",
+    "fatalText": "Ocurrió un error inesperado. Puedes restablecer las preferencias.",
+    "fatalReset": "Restablecer y recargar",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "moreApps": "Más apps de TaiOne ↗",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Ampulheta",
+    "minShort": "m",
+    "flip": "Virar",
+    "flipLabel": "Virar ampulheta 180 graus",
+    "muteLabel": "Silenciar som da areia",
+    "unmuteLabel": "Ativar som da areia",
+    "pauseLabel": "Pausar",
+    "resumeLabel": "Retomar",
+    "durationLabel": "Duração",
+    "sandPickerLabel": "Cor da areia",
+    "sandSilica": "Areia branca de sílica",
+    "sandIron": "Areia preta de ferro",
+    "sandAmber": "Areia dourada",
+    "presetLabel": "{n} minutos",
+    "statePaused": "Pausada",
+    "stateComplete": "Concluído — vire para reiniciar",
+    "stateHeld": "Inclinada além do fluxo",
+    "stateTilt": "Inclinação {deg}°",
+    "share": "Compartilhar ajuste",
+    "shareCopied": "Link copiado.",
+    "shareFailed": "Não foi possível copiar o link.",
+    "presetChanged": "Alterado para {n} min.",
+    "undo": "Desfazer",
+    "prefsTitle": "Preferências",
+    "motionLabel": "Sensor de giro e inclinação",
+    "on": "Ligado",
+    "off": "Desl.",
+    "motionOn": "Sensores ativos. Vire o celular 180° para inverter a areia.",
+    "motionOff": "Sensores desligados. Use o botão Virar ou setas.",
+    "motionUnsupported": "Sensores indisponíveis neste dispositivo. Use Virar ou ←/→.",
+    "motionDenied": "Permissão negada. Permita nas configurações ou use Virar.",
+    "chimeLabel": "Toque suave ao terminar",
+    "resetLabel": "Encher topo",
+    "resetFull": "Reiniciar",
+    "resetDone": "Areia reabastecida.",
+    "wakeActive": "A tela permanece ativa enquanto a areia escorre.",
+    "wakeUnsupported": "Este navegador não suporta Wake Lock.",
+    "guideFlip": "**Virar**: Com sensores ativos, gire o celular **180°** ou toque em **Virar** para inverter a areia.",
+    "guideTilt": "**Inclinar**: Inclinar altera a inclinação do monte e a vazão; acima de **72°**, para. No desktop use **← / →** ou arraste.",
+    "guideSand": "**Areia**: Alterne entre **Sílica**, **Ferro** e **Âmbar**. Durações de **1, 3, 5, 15 ou 25 min** sem números ansiogênicos.",
+    "guideSound": "**Som**: Sussurro sutil de areia apenas enquanto flui e com som ativo.",
+    "guideWake": "**Tela ativa**: Usa apenas **Wake Lock** nativo, sem áudio silencioso.",
+    "guideKeys": "**Atalhos**: **Espaço / Enter** virar · **P** pausa · **M** som · **1–5** duração · **← / →** inclinar · **0** nivelar · **?** ajuda · **Ctrl/⌘+S** HTML offline.",
+    "fatalText": "Ocorreu um erro inesperado. Redefina as preferências para recuperar.",
+    "fatalReset": "Redefinir e recarregar",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Sablier",
+    "minShort": "m",
+    "flip": "Retourner",
+    "flipLabel": "Retourner le sablier de 180 degrés",
+    "muteLabel": "Couper le son du sable",
+    "unmuteLabel": "Activer le son du sable",
+    "pauseLabel": "Pause",
+    "resumeLabel": "Reprendre",
+    "durationLabel": "Durée",
+    "sandPickerLabel": "Couleur du sable",
+    "sandSilica": "Sable blanc de silice",
+    "sandIron": "Sable noir de fer",
+    "sandAmber": "Sable doré chaud",
+    "presetLabel": "{n} minutes",
+    "statePaused": "En pause",
+    "stateComplete": "Terminé — retournez pour relancer",
+    "stateHeld": "Incliné hors écoulement",
+    "stateTilt": "Inclinaison {deg}°",
+    "share": "Partager ce réglage",
+    "shareCopied": "Lien copié.",
+    "shareFailed": "Impossible de copier le lien.",
+    "presetChanged": "Passé à {n} min.",
+    "undo": "Annuler",
+    "prefsTitle": "Préférences",
+    "motionLabel": "Capteur de bascule et pente",
+    "on": "Oui",
+    "off": "Non",
+    "motionOn": "Capteurs actifs. Retournez le téléphone pour inverser le sable.",
+    "motionOff": "Capteurs coupés. Utilisez Retourner ou les flèches.",
+    "motionUnsupported": "Capteurs indisponibles sur cet appareil. Utilisez Retourner ou ←/→.",
+    "motionDenied": "Autorisation refusée. Activez-la dans le navigateur ou utilisez Retourner.",
+    "chimeLabel": "Tintement discret à la fin",
+    "resetLabel": "Remplir le haut",
+    "resetFull": "Réinitialiser",
+    "resetDone": "Sable rechargé.",
+    "wakeActive": "L’écran reste allumé pendant l’écoulement.",
+    "wakeUnsupported": "Wake Lock n’est pas pris en charge par ce navigateur.",
+    "guideFlip": "**Retourner** : activez les capteurs et retournez le téléphone à **180°**, ou touchez **Retourner** pour inverser le sable restant.",
+    "guideTilt": "**Incliner** : penchez légèrement pour modifier la pente et le débit ; au-delà de **72°**, le sable s’arrête. Sur ordinateur, utilisez **← / →** ou glissez.",
+    "guideSand": "**Sable** : alternez entre **Silice**, **Fer** et **Ambre**. Choisissez **1, 3, 5, 15 ou 25 min** sans décompte numérique.",
+    "guideSound": "**Son** : fin bruissement synthétique uniquement en écoulement actif.",
+    "guideWake": "**Écran** : utilise uniquement **Wake Lock** natif, sans audio silencieux.",
+    "guideKeys": "**Raccourcis** : **Espace / Entrée** retourner · **P** pause · **M** son · **1–5** durée · **← / →** incliner · **0** niveau · **?** aide · **Ctrl/⌘+S** HTML hors ligne.",
+    "fatalText": "Une erreur inattendue est survenue. Réinitialisez les préférences pour reprendre.",
+    "fatalReset": "Réinitialiser et recharger",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Sanduhr",
+    "minShort": "m",
+    "flip": "Wenden",
+    "flipLabel": "Sanduhr um 180 Grad wenden",
+    "muteLabel": "Sandgeräusch stummschalten",
+    "unmuteLabel": "Sandgeräusch aktivieren",
+    "pauseLabel": "Pause",
+    "resumeLabel": "Weiter",
+    "durationLabel": "Dauer",
+    "sandPickerLabel": "Sandfarbe",
+    "sandSilica": "Weißer Quarzsand",
+    "sandIron": "Schwarzer Eisensand",
+    "sandAmber": "Warmer Goldsand",
+    "presetLabel": "{n} Minuten",
+    "statePaused": "Pausiert",
+    "stateComplete": "Fertig — zum Neustart wenden",
+    "stateHeld": "Zu stark geneigt",
+    "stateTilt": "Neigung {deg}°",
+    "share": "Einstellung teilen",
+    "shareCopied": "Link kopiert.",
+    "shareFailed": "Link konnte nicht kopiert werden.",
+    "presetChanged": "Auf {n} Min. gewechselt.",
+    "undo": "Rückgängig",
+    "prefsTitle": "Einstellungen",
+    "motionLabel": "Dreh- & Neigesensor",
+    "on": "An",
+    "off": "Aus",
+    "motionOn": "Sensoren aktiv. Gerät um 180° drehen zum Wenden.",
+    "motionOff": "Sensoren aus. Wenden-Taste oder Pfeiltasten nutzen.",
+    "motionUnsupported": "Keine Bewegungssensoren verfügbar. Wenden oder ←/→ nutzen.",
+    "motionDenied": "Berechtigung verweigert. In Einstellungen erlauben oder Wenden nutzen.",
+    "chimeLabel": "Sanfter Ton am Ende",
+    "resetLabel": "Oben auffüllen",
+    "resetFull": "Neu",
+    "resetDone": "Sand wieder aufgefüllt.",
+    "wakeActive": "Bildschirm bleibt beim Rieseln aktiv.",
+    "wakeUnsupported": "Wake Lock wird von diesem Browser nicht unterstützt.",
+    "guideFlip": "**Wenden**: Sensoren aktivieren und Gerät um **180°** drehen oder auf **Wenden** tippen, um den Sand umzukehren.",
+    "guideTilt": "**Neigen**: Leichtes Neigen verändert Hangwinkel und Tempo; über **72°** stoppt der Fluss. Am Desktop **← / →** oder ziehen.",
+    "guideSand": "**Sand**: Wähle **Quarz**, **Eisen** oder **Gold** und **1, 3, 5, 15 oder 25 Min.** ganz ohne Countdown-Zahlen.",
+    "guideSound": "**Klang**: Feines synthetisches Sandrieseln nur während des Fließens.",
+    "guideWake": "**Wachhalten**: Nutzt nur natives **Wake Lock**, kein stilles Audio.",
+    "guideKeys": "**Tasten**: **Leertaste / Enter** wenden · **P** Pause · **M** Ton · **1–5** Dauer · **← / →** neigen · **0** gerade · **?** Hilfe · **Strg/⌘+S** Offline-HTML.",
+    "fatalText": "Ein unerwarteter Fehler ist aufgetreten. Einstellungen zurücksetzen zum Fortfahren.",
+    "fatalReset": "Zurücksetzen & neu laden",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Clessidra",
+    "minShort": "m",
+    "flip": "Capovolgi",
+    "flipLabel": "Capovolgi la clessidra di 180 gradi",
+    "muteLabel": "Disattiva suono della sabbia",
+    "unmuteLabel": "Attiva suono della sabbia",
+    "pauseLabel": "Pausa",
+    "resumeLabel": "Riprendi",
+    "durationLabel": "Durata",
+    "sandPickerLabel": "Colore della sabbia",
+    "sandSilica": "Sabbia bianca di silice",
+    "sandIron": "Sabbia nera di ferro",
+    "sandAmber": "Sabbia dorata calda",
+    "presetLabel": "{n} minuti",
+    "statePaused": "In pausa",
+    "stateComplete": "Finito — capovolgi per ripartire",
+    "stateHeld": "Troppo inclinata",
+    "stateTilt": "Inclinazione {deg}°",
+    "share": "Condividi impostazione",
+    "shareCopied": "Link copiato.",
+    "shareFailed": "Impossibile copiare il link.",
+    "presetChanged": "Impostata a {n} min.",
+    "undo": "Annulla",
+    "prefsTitle": "Preferenze",
+    "motionLabel": "Sensore di rotazione e tilt",
+    "on": "On",
+    "off": "Off",
+    "motionOn": "Sensori attivi. Capovolgi il telefono per invertire la sabbia.",
+    "motionOff": "Sensori disattivati. Usa il tasto Capovolgi o le frecce.",
+    "motionUnsupported": "Sensori non disponibili. Usa Capovolgi o ←/→.",
+    "motionDenied": "Permesso negato. Abilitalo nel browser o usa Capovolgi.",
+    "chimeLabel": "Suono lieve finale",
+    "resetLabel": "Riempi in alto",
+    "resetFull": "Azzera",
+    "resetDone": "Sabbia ricaricata.",
+    "wakeActive": "Lo schermo resta acceso mentre scorre la sabbia.",
+    "wakeUnsupported": "Wake Lock non supportato in questo browser.",
+    "guideFlip": "**Capovolgi**: attiva i sensori e ruota il telefono di **180°**, oppure tocca **Capovolgi**.",
+    "guideTilt": "**Inclinazione**: inclinare modifica pendenza e flusso; oltre **72°** si ferma. Su computer usa **← / →** o trascina.",
+    "guideSand": "**Sabbia**: scegli tra **Silice**, **Ferro** e **Ambra**, da **1 a 25 min**, senza cifre in conto alla rovescia.",
+    "guideSound": "**Suono**: fruscio sintetico sottile solo durante il flusso attivo.",
+    "guideWake": "**Schermo attivo**: solo **Wake Lock** nativo, nessun audio silenzioso.",
+    "guideKeys": "**Scorciatoie**: **Spazio / Invio** capovolgi · **P** pausa · **M** audio · **1–5** durata · **← / →** inclina · **0** livello · **?** guida · **Ctrl/⌘+S** HTML offline.",
+    "fatalText": "Errore imprevisto. Ripristina le preferenze per riprendere.",
+    "fatalReset": "Ripristina e ricarica",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "moreApps": "Altre app di TaiOne ↗",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Песочные часы",
+    "minShort": "м",
+    "flip": "Перевернуть",
+    "flipLabel": "Перевернуть часы на 180 градусов",
+    "muteLabel": "Отключить звук песка",
+    "unmuteLabel": "Включить звук песка",
+    "pauseLabel": "Пауза",
+    "resumeLabel": "Продолжить",
+    "durationLabel": "Длительность",
+    "sandPickerLabel": "Цвет песка",
+    "sandSilica": "Белый кварцевый песок",
+    "sandIron": "Чёрный железный песок",
+    "sandAmber": "Тёплый золотой песок",
+    "presetLabel": "{n} минут",
+    "statePaused": "Пауза",
+    "stateComplete": "Готово — переверните для повтора",
+    "stateHeld": "Наклонено сверх угла потока",
+    "stateTilt": "Наклон {deg}°",
+    "share": "Поделиться настройкой",
+    "shareCopied": "Ссылка скопирована.",
+    "shareFailed": "Не удалось скопировать ссылку.",
+    "presetChanged": "Выбрано {n} мин.",
+    "undo": "Отменить",
+    "prefsTitle": "Настройки",
+    "motionLabel": "Датчик переворота и наклона",
+    "on": "Вкл",
+    "off": "Выкл",
+    "motionOn": "Датчики активны. Переверните телефон на 180°.",
+    "motionOff": "Датчики выключены. Используйте кнопку или стрелки.",
+    "motionUnsupported": "Датчики недоступны. Используйте кнопку или ←/→.",
+    "motionDenied": "Доступ отклонён. Разрешите в браузере или жмите кнопку.",
+    "chimeLabel": "Тихий сигнал в конце",
+    "resetLabel": "Наполнить верх",
+    "resetFull": "Сброс",
+    "resetDone": "Песок снова сверху.",
+    "wakeActive": "Экран не гаснет, пока сыплется песок.",
+    "wakeUnsupported": "Wake Lock не поддерживается в этом браузере.",
+    "guideFlip": "**Переворот**: включите датчики и поверните телефон на **180°**, либо нажмите кнопку **Перевернуть**.",
+    "guideTilt": "**Наклон**: наклон меняет угол насыпи и скорость потока; свыше **72°** песок останавливается. На ПК используйте **← / →** или перетаскивание.",
+    "guideSand": "**Песок**: **Кварц**, **Железо** или **Янтарь** на **1, 3, 5, 15 или 25 мин** без тревожных цифр.",
+    "guideSound": "**Звук**: тихий синтезированный шорох только во время потока.",
+    "guideWake": "**Экран**: только встроенный **Wake Lock**, без тихого аудио.",
+    "guideKeys": "**Клавиши**: **Пробел / Enter** переворот · **P** пауза · **M** звук · **1–5** время · **← / →** наклон · **0** ровно · **?** справка · **Ctrl/⌘+S** офлайн HTML.",
+    "fatalText": "Произошла неожиданная ошибка. Сбросьте настройки для восстановления.",
+    "fatalReset": "Сбросить и обновить",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Kum saati",
+    "minShort": "d",
+    "flip": "Çevir",
+    "flipLabel": "Kum saatini 180 derece çevir",
+    "muteLabel": "Kum sesini kapat",
+    "unmuteLabel": "Kum sesini aç",
+    "pauseLabel": "Duraklat",
+    "resumeLabel": "Sürdür",
+    "durationLabel": "Süre",
+    "sandPickerLabel": "Kum rengi",
+    "sandSilica": "Beyaz silika kumu",
+    "sandIron": "Siyah demir kumu",
+    "sandAmber": "Sıcak altın kumu",
+    "presetLabel": "{n} dakika",
+    "statePaused": "Duraklatıldı",
+    "stateComplete": "Bitti — yeniden başlatmak için çevirin",
+    "stateHeld": "Aşırı eğimli",
+    "stateTilt": "Eğim {deg}°",
+    "share": "Ayarı paylaş",
+    "shareCopied": "Bağlantı kopyalandı.",
+    "shareFailed": "Bağlantı kopyalanamadı.",
+    "presetChanged": "{n} dk olarak ayarlandı.",
+    "undo": "Geri al",
+    "prefsTitle": "Tercihler",
+    "motionLabel": "Çevirme ve eğim sensörü",
+    "on": "Açık",
+    "off": "Kapalı",
+    "motionOn": "Sensörler açık. Ters çevirerek kumu döndürün.",
+    "motionOff": "Sensörler kapalı. Çevir düğmesini veya ok tuşlarını kullanın.",
+    "motionUnsupported": "Bu cihazda sensör desteklenmiyor. Çevir veya ←/→ kullanın.",
+    "motionDenied": "İzin reddedildi. Tarayıcı ayarından açın veya Çevir düğmesini kullanın.",
+    "chimeLabel": "Bitişte yumuşak zil",
+    "resetLabel": "Üst hazneyi doldur",
+    "resetFull": "Sıfırla",
+    "resetDone": "Kum yenilendi.",
+    "wakeActive": "Kum akarken ekran açık kalır.",
+    "wakeUnsupported": "Bu tarayıcı Wake Lock desteklemiyor.",
+    "guideFlip": "**Çevir**: Sensörleri açıp telefonu **180°** çevirin veya **Çevir** düğmesine dokunun.",
+    "guideTilt": "**Eğim**: Hafif eğmek kum eğimini ve akış hızını değiştirir; **72°** üstünde durur. Bilgisayarda **← / →** veya sürükleme kullanın.",
+    "guideSand": "**Kum**: **Silika**, **Demir** ve **Kehribar** arasında geçin. Geri sayım kaygısı olmadan **1, 3, 5, 15, 25 dk** seçin.",
+    "guideSound": "**Ses**: Yalnızca akış sırasında yumuşak sentetik kum sesi çalar.",
+    "guideWake": "**Ekran**: Yalnızca yerel **Wake Lock** kullanılır, sessiz ses yoktur.",
+    "guideKeys": "**Kısayollar**: **Boşluk / Enter** çevir · **P** duraklat · **M** ses · **1–5** süre · **← / →** eğim · **0** düz · **?** yardım · **Ctrl/⌘+S** çevrimdışı HTML.",
+    "fatalText": "Beklenmeyen bir hata oluştu. Tercihleri sıfırlayıp yenileyin.",
+    "fatalReset": "Sıfırla ve yenile",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "ساعة رملية",
+    "minShort": "د",
+    "flip": "قلب",
+    "flipLabel": "قلب الساعة الرملية 180 درجة",
+    "muteLabel": "كتم صوت الرمل",
+    "unmuteLabel": "تشغيل صوت الرمل",
+    "pauseLabel": "إيقاف مؤقت",
+    "resumeLabel": "متابعة",
+    "durationLabel": "المدة",
+    "sandPickerLabel": "لون الرمل",
+    "sandSilica": "رمل سيليكا أبيض",
+    "sandIron": "رمل حديد أسود",
+    "sandAmber": "رمل ذهبي دافئ",
+    "presetLabel": "{n} دقيقة",
+    "statePaused": "متوقفة مؤقتًا",
+    "stateComplete": "انتهت — اقلب للبدء مجددًا",
+    "stateHeld": "مائلة فوق زاوية التدفق",
+    "stateTilt": "الميل {deg}°",
+    "share": "مشاركة الإعداد",
+    "shareCopied": "تم نسخ الرابط.",
+    "shareFailed": "تعذر نسخ الرابط.",
+    "presetChanged": "تم التحويل إلى {n} د.",
+    "undo": "تراجع",
+    "prefsTitle": "التفضيلات",
+    "motionLabel": "مستشعر القلب والميل",
+    "on": "تشغيل",
+    "off": "إيقاف",
+    "motionOn": "المستشعرات نشطة. اقلب الهاتف 180° لعكس الرمل.",
+    "motionOff": "المستشعرات متوقفة. استخدم زر القلب أو الأسهم.",
+    "motionUnsupported": "المستشعرات غير متاحة. استخدم القلب أو ←/→.",
+    "motionDenied": "رُفض الإذن. فعّله في الإعدادات أو استخدم زر القلب.",
+    "chimeLabel": "رنين هادئ عند الانتهاء",
+    "resetLabel": "إعادة ملء الأعلى",
+    "resetFull": "إعادة",
+    "resetDone": "تمت إعادة ملء الرمل.",
+    "wakeActive": "تبقى الشاشة مضاءة أثناء تدفق الرمل.",
+    "wakeUnsupported": "المتصفح لا يدعم Wake Lock.",
+    "guideFlip": "**قلب**: فعّل المستشعرات واقلب الهاتف **180°** أو اضغط زر **قلب** لعكس الرمل المتبقي.",
+    "guideTilt": "**الميل**: إمالة الهاتف تغيّر زاوية الكومة وسرعة التدفق؛ فوق **72°** يتوقف الرمل. على الحاسوب استخدم **← / →** أو السحب.",
+    "guideSand": "**الرمل**: بدّل بين **السيليكا** و**الحديد** و**العنبر**، واختر **1 أو 3 أو 5 أو 15 أو 25 د** دون أرقام تنازلية.",
+    "guideSound": "**الصوت**: همس رملي لطيف فقط أثناء التدفق وعدم الكتم.",
+    "guideWake": "**إبقاء الشاشة**: يُستخدم **Wake Lock** الأصلي فقط دون صوت صامت.",
+    "guideKeys": "**اختصارات**: **مسافة / Enter** قلب · **P** إيقاف مؤقت · **M** كتم · **1–5** المدة · **← / →** إمالة · **0** استواء · **?** مساعدة · **Ctrl/⌘+S** HTML دون اتصال.",
+    "fatalText": "حدث خطأ غير متوقع. أعد تعيين التفضيلات للاسترداد.",
+    "fatalReset": "إعادة تعيين وتحميل",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "रेत घड़ी",
+    "minShort": "मि",
+    "flip": "पलटें",
+    "flipLabel": "रेत घड़ी 180 डिग्री पलटें",
+    "muteLabel": "रेत की ध्वनि बंद करें",
+    "unmuteLabel": "रेत की ध्वनि चालू करें",
+    "pauseLabel": "रोकें",
+    "resumeLabel": "जारी रखें",
+    "durationLabel": "अवधि",
+    "sandPickerLabel": "रेत का रंग",
+    "sandSilica": "सफ़ेद सिलिका रेत",
+    "sandIron": "काली आयरन रेत",
+    "sandAmber": "सुनहरी रेत",
+    "presetLabel": "{n} मिनट",
+    "statePaused": "रुका हुआ",
+    "stateComplete": "पूर्ण — दोबारा चलाने के लिए पलटें",
+    "stateHeld": "अधिक झुकाव पर रुका",
+    "stateTilt": "झुकाव {deg}°",
+    "share": "यह सेटिंग साझा करें",
+    "shareCopied": "लिंक कॉपी हो गया।",
+    "shareFailed": "लिंक कॉपी नहीं हो सका।",
+    "presetChanged": "{n} मिनट पर बदला गया।",
+    "undo": "पूर्ववत करें",
+    "prefsTitle": "पसंद",
+    "motionLabel": "पलटें व झुकाव सेंसर",
+    "on": "चालू",
+    "off": "बंद",
+    "motionOn": "सेंसर सक्रिय। रेत उलटने के लिए फ़ोन 180° पलटें।",
+    "motionOff": "सेंसर बंद। पलटें बटन या तीर कुंजी उपयोग करें।",
+    "motionUnsupported": "इस डिवाइस पर सेंसर उपलब्ध नहीं हैं। पलटें या ←/→ उपयोग करें।",
+    "motionDenied": "अनुमति अस्वीकृत। सेटिंग में अनुमति दें या पलटें बटन उपयोग करें।",
+    "chimeLabel": "समाप्ति पर धीमी घंटी",
+    "resetLabel": "ऊपर फिर भरें",
+    "resetFull": "रीसेट",
+    "resetDone": "रेत फिर से भर दी गई।",
+    "wakeActive": "रेत बहते समय स्क्रीन जगी रहेगी।",
+    "wakeUnsupported": "यह ब्राउज़र Wake Lock समर्थित नहीं करता।",
+    "guideFlip": "**पलटें**: सेंसर चालू करके फ़ोन **180°** पलटें या **पलटें** बटन दबाएँ।",
+    "guideTilt": "**झुकाव**: हल्के झुकाव से ढलान और गति बदलती है; **72°** के पार प्रवाह रुकता है। डेस्कटॉप पर **← / →** या ड्रैग करें।",
+    "guideSand": "**रेत**: **सिलिका**, **आयरन** और **सुनहरी** रेत चुनें। **1, 3, 5, 15, 25 मिनट** बिना उल्टी गिनती की चिंता के।",
+    "guideSound": "**ध्वनि**: केवल बहते समय हल्की रेत ध्वनि चलती है।",
+    "guideWake": "**स्क्रीन जागृत**: केवल मूल **Wake Lock**, बिना मूक ऑडियो के।",
+    "guideKeys": "**शॉर्टकट**: **Space / Enter** पलटें · **P** रोकें · **M** ध्वनि · **1–5** अवधि · **← / →** झुकाव · **0** समतल · **?** सहायता · **Ctrl/⌘+S** ऑफ़लाइन HTML।",
+    "fatalText": "कोई अनपेक्षित त्रुटि हुई। सुधारने के लिए सेटिंग्स रीसेट करें।",
+    "fatalReset": "रीसेट व रीलोड",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "বালিঘড়ি",
+    "minShort": "মি",
+    "flip": "উল্টান",
+    "flipLabel": "বালিঘড়ি ১৮০ ডিগ্রি উল্টান",
+    "muteLabel": "বালির শব্দ বন্ধ করুন",
+    "unmuteLabel": "বালির শব্দ চালু করুন",
+    "pauseLabel": "থামান",
+    "resumeLabel": "চালু করুন",
+    "durationLabel": "সময়কাল",
+    "sandPickerLabel": "বালির রঙ",
+    "sandSilica": "সাদা সিলিকা বালি",
+    "sandIron": "কালো লোহার বালি",
+    "sandAmber": "সোনালি বালি",
+    "presetLabel": "{n} মিনিট",
+    "statePaused": "বিরতি",
+    "stateComplete": "শেষ — পুনরায় শুরু করতে উল্টান",
+    "stateHeld": "বেশি কাত হওয়ায় স্থির",
+    "stateTilt": "কাত {deg}°",
+    "share": "এই সেটিং শেয়ার করুন",
+    "shareCopied": "লিংক কপি হয়েছে।",
+    "shareFailed": "লিংক কপি করা যায়নি।",
+    "presetChanged": "{n} মিনিটে পরিবর্তন হয়েছে।",
+    "undo": "পূর্বাবস্থায় ফেরান",
+    "prefsTitle": "পছন্দসমূহ",
+    "motionLabel": "উল্টানো ও কাত সেন্সর",
+    "on": "চালু",
+    "off": "বন্ধ",
+    "motionOn": "সেন্সর সক্রিয়। বালি উল্টাতে ফোন ১৮০° ঘোরান।",
+    "motionOff": "সেন্সর বন্ধ। উল্টান বোতাম বা অ্যারো কী ব্যবহার করুন।",
+    "motionUnsupported": "এই ডিভাইসে সেন্সর নেই। উল্টান বা ←/→ ব্যবহার করুন।",
+    "motionDenied": "অনুমতি প্রত্যাখ্যান করা হয়েছে। সেটিংস থেকে চালু করুন।",
+    "chimeLabel": "শেষে মৃদু ঘণ্টা",
+    "resetLabel": "উপরে আবার ভরুন",
+    "resetFull": "রিসেট",
+    "resetDone": "বালি পুনরায় ভরা হয়েছে।",
+    "wakeActive": "বালি পড়ার সময় স্ক্রিন সক্রিয় থাকবে।",
+    "wakeUnsupported": "এই ব্রাউজারে Wake Lock সমর্থিত নয়।",
+    "guideFlip": "**উল্টান**: সেন্সর চালু করে ফোন **১৮০°** উল্টান অথবা **উল্টান** বোতামে ট্যাপ করুন।",
+    "guideTilt": "**কাত**: হালকা কাত করলে বালির ঢাল ও গতি বদলায়; **৭২°** পেরোলে থেমে যায়।",
+    "guideSand": "**বালি**: **সিলিকা**, **লোহা** ও **সোনালি** বালির মধ্যে বদল করুন (**১, ৩, ৫, ১৫, ২৫ মি**)।",
+    "guideSound": "**শব্দ**: কেবল বালি পড়ার সময় মৃদু কৃত্রিম শব্দ বাজে।",
+    "guideWake": "**স্ক্রিন**: শুধু মূল **Wake Lock** ব্যবহার করা হয়।",
+    "guideKeys": "**শর্টকাট**: **Space / Enter** উল্টান · **P** বিরতি · **M** শব্দ · **1–5** সময় · **← / →** কাত · **0** সোজা · **?** সাহায্য · **Ctrl/⌘+S** অফলাইন HTML।",
+    "fatalText": "অপ্রত্যাশিত ত্রুটি ঘটেছে। ঠিক করতে সেটিংস রিসেট করুন।",
+    "fatalReset": "রিসেট ও রিলোড",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Jam pasir",
+    "minShort": "m",
+    "flip": "Balik",
+    "flipLabel": "Balik jam pasir 180 derajat",
+    "muteLabel": "Bisukan suara pasir",
+    "unmuteLabel": "Aktifkan suara pasir",
+    "pauseLabel": "Jeda",
+    "resumeLabel": "Lanjut",
+    "durationLabel": "Durasi",
+    "sandPickerLabel": "Warna pasir",
+    "sandSilica": "Pasir silika putih",
+    "sandIron": "Pasir besi hitam",
+    "sandAmber": "Pasir emas hangat",
+    "presetLabel": "{n} menit",
+    "statePaused": "Dijeda",
+    "stateComplete": "Selesai — balik untuk mengulang",
+    "stateHeld": "Miring melewati sudut aliran",
+    "stateTilt": "Kemiringan {deg}°",
+    "share": "Bagikan setelan ini",
+    "shareCopied": "Tautan disalin.",
+    "shareFailed": "Gagal menyalin tautan.",
+    "presetChanged": "Beralih ke {n} mnt.",
+    "undo": "Urungkan",
+    "prefsTitle": "Preferensi",
+    "motionLabel": "Sensor balik & miring",
+    "on": "Aktif",
+    "off": "Mati",
+    "motionOn": "Sensor aktif. Balik ponsel 180° untuk membalik pasir.",
+    "motionOff": "Sensor mati. Gunakan tombol Balik atau panah.",
+    "motionUnsupported": "Sensor tidak tersedia. Gunakan Balik atau ←/→.",
+    "motionDenied": "Izin ditolak. Aktifkan di pengaturan browser atau tekan Balik.",
+    "chimeLabel": "Dentang lembut saat selesai",
+    "resetLabel": "Isi ulang atas",
+    "resetFull": "Ulang",
+    "resetDone": "Pasir diisi ulang.",
+    "wakeActive": "Layar tetap menyala saat pasir mengalir.",
+    "wakeUnsupported": "Browser ini tidak mendukung Wake Lock.",
+    "guideFlip": "**Balik**: aktifkan sensor lalu balik ponsel **180°**, atau ketuk tombol **Balik**.",
+    "guideTilt": "**Miring**: kemiringan mengubah lereng pasir dan kecepatan aliran; lewat **72°** aliran berhenti.",
+    "guideSand": "**Pasir**: pilih **Silika**, **Besi**, atau **Emas** dengan durasi **1, 3, 5, 15, atau 25 mnt** tanpa angka hitung mundur.",
+    "guideSound": "**Suara**: desis pasir halus hanya terdengar saat mengalir.",
+    "guideWake": "**Layar aktif**: hanya memakai **Wake Lock** asli, tanpa audio hening.",
+    "guideKeys": "**Pintasan**: **Spasi / Enter** balik · **P** jeda · **M** suara · **1–5** durasi · **← / →** miring · **0** rata · **?** bantuan · **Ctrl/⌘+S** HTML luring.",
+    "fatalText": "Terjadi kesalahan tak terduga. Atur ulang preferensi untuk memulihkan.",
+    "fatalReset": "Atur ulang & muat ulang",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "moreApps": "Aplikasi lain dari TaiOne ↗",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Đồng hồ cát",
+    "minShort": "p",
+    "flip": "Lật",
+    "flipLabel": "Lật đồng hồ cát 180 độ",
+    "muteLabel": "Tắt tiếng cát",
+    "unmuteLabel": "Bật tiếng cát",
+    "pauseLabel": "Tạm dừng",
+    "resumeLabel": "Tiếp tục",
+    "durationLabel": "Thời lượng",
+    "sandPickerLabel": "Màu cát",
+    "sandSilica": "Cát trắng silica",
+    "sandIron": "Cát đen sắt",
+    "sandAmber": "Cát vàng ấm",
+    "presetLabel": "{n} phút",
+    "statePaused": "Đang tạm dừng",
+    "stateComplete": "Xong — lật để chạy lại",
+    "stateHeld": "Nghiêng quá góc chảy",
+    "stateTilt": "Độ nghiêng {deg}°",
+    "share": "Chia sẻ cài đặt này",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareFailed": "Không sao chép được liên kết.",
+    "presetChanged": "Đã chuyển sang {n} phút.",
+    "undo": "Hoàn tác",
+    "prefsTitle": "Tùy chọn",
+    "motionLabel": "Cảm biến lật & nghiêng",
+    "on": "Bật",
+    "off": "Tắt",
+    "motionOn": "Cảm biến đang bật. Lật ngược điện thoại 180° để đảo cát.",
+    "motionOff": "Cảm biến tắt. Dùng nút Lật hoặc phím mũi tên.",
+    "motionUnsupported": "Thiết bị không hỗ trợ cảm biến. Dùng Lật hoặc ←/→.",
+    "motionDenied": "Đã từ chối quyền. Cho phép trong trình duyệt hoặc bấm Lật.",
+    "chimeLabel": "Chuông nhẹ khi xong",
+    "resetLabel": "Nạp đầy bên trên",
+    "resetFull": "Đặt lại",
+    "resetDone": "Đã nạp đầy cát.",
+    "wakeActive": "Màn hình luôn sáng khi cát đang chảy.",
+    "wakeUnsupported": "Trình duyệt không hỗ trợ Wake Lock.",
+    "guideFlip": "**Lật**: bật cảm biến và lật điện thoại **180°**, hoặc nhấn **Lật** để đảo ngược phần cát còn lại.",
+    "guideTilt": "**Nghiêng**: nghiêng nhẹ sẽ đổi độ dốc cát và tốc độ chảy; quá **72°** cát sẽ dừng.",
+    "guideSand": "**Cát**: chọn **Silica**, **Sắt** hoặc **Vàng ấm** với mức **1, 3, 5, 15, 25 phút** không áp lực đếm số.",
+    "guideSound": "**Âm thanh**: tiếng cát chảy rất nhẹ chỉ phát khi đang chảy.",
+    "guideWake": "**Giữ sáng màn hình**: chỉ dùng **Wake Lock** gốc, không phát âm thanh im lặng.",
+    "guideKeys": "**Phím tắt**: **Space / Enter** lật · **P** tạm dừng · **M** âm thanh · **1–5** thời lượng · **← / →** nghiêng · **0** cân bằng · **?** hướng dẫn · **Ctrl/⌘+S** HTML ngoại tuyến.",
+    "fatalText": "Đã xảy ra lỗi không mong muốn. Đặt lại tùy chọn để khôi phục.",
+    "fatalReset": "Đặt lại & tải lại",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "นาฬิกาทราย",
+    "minShort": "น",
+    "flip": "พลิก",
+    "flipLabel": "พลิกนาฬิกาทราย 180 องศา",
+    "muteLabel": "ปิดเสียงทราย",
+    "unmuteLabel": "เปิดเสียงทราย",
+    "pauseLabel": "พัก",
+    "resumeLabel": "ทำต่อ",
+    "durationLabel": "ระยะเวลา",
+    "sandPickerLabel": "สีทราย",
+    "sandSilica": "ทรายซิลิกาสีขาว",
+    "sandIron": "ทรายเหล็กสีดำ",
+    "sandAmber": "ทรายสีทองอบอุ่น",
+    "presetLabel": "{n} นาที",
+    "statePaused": "หยุดชั่วคราว",
+    "stateComplete": "ครบแล้ว — พลิกเพื่อเริ่มใหม่",
+    "stateHeld": "เอียงเกินมุมที่ทรายไหล",
+    "stateTilt": "เอียง {deg}°",
+    "share": "แชร์การตั้งค่านี้",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "ไม่สามารถคัดลอกลิงก์ได้",
+    "presetChanged": "เปลี่ยนเป็น {n} นาที",
+    "undo": "เลิกทำ",
+    "prefsTitle": "การตั้งค่า",
+    "motionLabel": "เซนเซอร์พลิกและเอียง",
+    "on": "เปิด",
+    "off": "ปิด",
+    "motionOn": "เปิดเซนเซอร์แล้ว พลิกเครื่อง 180° เพื่อกลับทราย",
+    "motionOff": "ปิดเซนเซอร์อยู่ ใช้ปุ่มพลิกหรือปุ่มลูกศร",
+    "motionUnsupported": "อุปกรณ์นี้ไม่รองรับเซนเซอร์ ใช้ปุ่มพลิกหรือ ←/→",
+    "motionDenied": "ถูกปฏิเสธสิทธิ์ อนุญาตในเบราว์เซอร์หรือใช้ปุ่มพลิก",
+    "chimeLabel": "เสียงกระดิ่งเบาเมื่อจบ",
+    "resetLabel": "เติมทรายด้านบน",
+    "resetFull": "รีเซ็ต",
+    "resetDone": "เติมทรายด้านบนแล้ว",
+    "wakeActive": "หน้าจอจะเปิดค้างไว้ขณะทรายกำลังไหล",
+    "wakeUnsupported": "เบราว์เซอร์นี้ไม่รองรับ Wake Lock",
+    "guideFlip": "**พลิก**: เปิดเซนเซอร์แล้วพลิกโทรศัพท์ **180°** หรือกดปุ่ม **พลิก** เพื่อสลับทรายที่เหลือ",
+    "guideTilt": "**เอียง**: การเอียงเล็กน้อยเปลี่ยนมุมกองทรายและความเร็วในการไหล เกิน **72°** ทรายจะหยุดไหล",
+    "guideSand": "**ทราย**: สลับระหว่าง **ซิลิกา**, **เหล็ก** และ **ทองอบอุ่น** เลือก **1, 3, 5, 15, 25 นาที** โดยไร้ตัวเลขนับถอยหลัง",
+    "guideSound": "**เสียง**: เสียงทรายไหลแผ่วเบาจะเล่นเฉพาะตอนทรายไหลและไม่ปิดเสียง",
+    "guideWake": "**เปิดหน้าจอค้าง**: ใช้ **Wake Lock** ของระบบเท่านั้น ไม่ใช้เสียงเงียบ",
+    "guideKeys": "**ทางลัด**: **Space / Enter** พลิก · **P** พัก · **M** เสียง · **1–5** เวลา · **← / →** เอียง · **0** ตั้งตรง · **?** วิธีใช้ · **Ctrl/⌘+S** HTML ออฟไลน์",
+    "fatalText": "เกิดข้อผิดพลาดที่ไม่คาดคิด สามารถรีเซ็ตการตั้งค่าเพื่อกู้คืนได้",
+    "fatalReset": "รีเซ็ตและโหลดใหม่",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const APP_SLUG = 'sand-glass';
+const OFFICIAL_URL = 'https://peterkuo.github.io/sand-glass/';
+const LANG_KEY = 'sand-glass.language';
+const STATE_KEY = 'sand-glass.state';
+const PRESETS = Object.freeze([1, 3, 5, 15, 25]);
+const PRESET_IDS = Object.freeze({ 1: 'preset1', 3: 'preset3', 5: 'preset5', 15: 'preset15', 25: 'preset25' });
+const SAND_KEYS = Object.freeze(['silica', 'iron', 'amber']);
+const SAND_IDS = Object.freeze({ silica: 'sandSilica', iron: 'sandIron', amber: 'sandAmber' });
+const SCHEMA_VERSION = 1;
+
+const SAND_PALETTES = Object.freeze({
+  silica: {
+    base: '#d8d0c1',
+    light: '#f5f1e8',
+    mid: '#c6bcab',
+    shadow: '#8a8172',
+    stream: '#ebe5d8',
+    specks: ['#fcfaf4', '#afa695', '#e4ddd0', '#7e7567'],
+    innerTint: 'rgba(68, 63, 56, 0.22)',
+    innerBack: 'rgba(62, 57, 50, 0.14)'
+  },
+  iron: {
+    base: '#232528',
+    light: '#45484c',
+    mid: '#202225',
+    shadow: '#101113',
+    stream: '#2d3034',
+    specks: ['#5f646b', '#141517', '#35383d', '#767b82'],
+    innerTint: 'rgba(255, 255, 255, 0.18)',
+    innerBack: 'rgba(255, 255, 255, 0.04)'
+  },
+  amber: {
+    base: '#c49b57',
+    light: '#e3c485',
+    mid: '#b98e49',
+    shadow: '#835e29',
+    stream: '#d5b06d',
+    specks: ['#f0d7a0', '#8f672d', '#cfa866', '#6f4e1f'],
+    innerTint: 'rgba(255, 252, 244, 0.2)',
+    innerBack: 'rgba(130, 110, 75, 0.05)'
+  }
+});
+
+const el = id => document.getElementById(id);
+const language = el('language');
+const dialog = el('helpDialog');
+const canvas = el('hourglass');
+const ctx = canvas.getContext('2d');
+const stateNote = el('stateNote');
+const toastEl = el('toast');
+const flipBtn = el('flipBtn');
+const muteBtn = el('muteBtn');
+const pauseBtn = el('pauseBtn');
+const motionToggle = el('motionToggle');
+const motionStatus = el('motionStatus');
+const chimeToggle = el('chimeToggle');
+const resetBtn = el('resetBtn');
+const shareBtn = el('shareBtn');
+const wakeNote = el('wakeNote');
+
+// Global error escape hatch (never leave a frozen dead screen)
+function showFatalBanner() {
+  const banner = el('fatalError');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', () => { showFatalBanner(); });
+window.addEventListener('unhandledrejection', () => { showFatalBanner(); });
+el('fatalReset').onclick = () => {
+  try {
+    localStorage.removeItem(STATE_KEY);
+    localStorage.removeItem(LANG_KEY);
+  } catch {}
+  const banner = el('fatalError');
+  if (banner) banner.hidden = true;
+  prefs.minutes = 5;
+  prefs.sand = 'amber';
+  prefs.muted = false;
+  prefs.chime = true;
+  prefs.motionEnabled = false;
+  activeMinutes = 5;
+  activeSand = 'amber';
+  progress = 0;
+  running = true;
+  manualTiltDeg = 0;
+  targetTiltDeg = 0;
+  resetParticles();
+  translate();
+  ensureLoop();
+};
+
+// Safe persistence (direct calls keep history.mjs isolation clean)
+function loadPrefs() {
+  const defaults = { schemaVersion: SCHEMA_VERSION, minutes: 5, sand: 'amber', muted: false, chime: true, motionEnabled: false };
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      minutes: PRESETS.includes(Number(parsed.minutes)) ? Number(parsed.minutes) : defaults.minutes,
+      sand: SAND_KEYS.includes(parsed.sand) ? parsed.sand : defaults.sand,
+      muted: Boolean(parsed.muted),
+      chime: parsed.chime !== false,
+      motionEnabled: Boolean(parsed.motionEnabled)
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      minutes: prefs.minutes,
+      sand: prefs.sand,
+      muted: prefs.muted,
+      chime: prefs.chime,
+      motionEnabled: prefs.motionEnabled
+    }));
+  } catch {}
+}
+
+// Parse optional hash preset (#min=15&sand=iron) without overwriting saved preferences
+function parseHashPreset() {
+  const out = {};
+  const raw = location.hash ? location.hash.slice(1) : '';
+  if (!raw) return out;
+  const params = new URLSearchParams(raw);
+  const m = Number(params.get('min'));
+  if (PRESETS.includes(m)) out.minutes = m;
+  const s = params.get('sand');
+  if (SAND_KEYS.includes(s)) out.sand = s;
+  return out;
+}
+
+const prefs = loadPrefs();
+const hashPreset = parseHashPreset();
+let activeMinutes = hashPreset.minutes ?? prefs.minutes;
+let activeSand = hashPreset.sand ?? prefs.sand;
+
+// Core simulation state
+let progress = 0;          // 0 = full top, 1 = completely drained to bottom
+let running = true;        // flows naturally on open ("first screen 1s ready")
+let flipAngle = 0;         // visual flip rotation (radians), animates to 0
+let flipStart = 0;
+let flipFrom = 0;
+const FLIP_MS = 620;
+
+let targetTiltDeg = 0;     // smoothed desired tilt angle (-75..75 deg)
+let tiltDeg = 0;           // current rendered tilt angle
+let manualTiltDeg = 0;     // desktop arrow-key / pointer drag tilt
+let dragStartX = null;
+let dragBaseTilt = 0;
+let sensorActive = false;
+let sensorStateKey = 'motionOff';
+let invertSince = 0;
+let lastAutoFlipAt = 0;
+let deviceOrientationUp = true;
+let wakeLock = null;
+let rafId = null;
+let lastFrameMs = 0;
+let hiddenAtMs = null;
+let toastTimer = null;
+let undoState = null;
+
+// Exposes flowing guard for site.js manual update safety
+function isSandFlowing() {
+  return running && progress < 1;
+}
+
+// Language setup
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key, vars) {
+  const dict = messages[currentLang()] || messages.en;
+  let s = dict[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', String(v));
+  }
+  return s;
+}
+
+// Safely render bold segments (**...**) without innerHTML
+function setFormattedText(node, raw) {
+  node.textContent = '';
+  const parts = String(raw).split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.appendChild(strong);
+    } else if (part) {
+      node.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const dict = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appName;
+  language.options[0].textContent = dict.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', dict[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    const text = dict[key] ?? messages.en[key];
+    if (typeof text !== 'string') continue;
+    if (key.startsWith('guide')) setFormattedText(node, text);
+    else node.textContent = text;
+  }
+  el('presets').setAttribute('aria-label', dict.durationLabel);
+  el('sandPicker').setAttribute('aria-label', dict.sandPickerLabel);
+  flipBtn.setAttribute('aria-label', dict.flipLabel);
+  for (const min of PRESETS) {
+    const btn = el(PRESET_IDS[min]);
+    btn.setAttribute('aria-label', t('presetLabel', { n: min }));
+  }
+  el(SAND_IDS.silica).setAttribute('aria-label', dict.sandSilica);
+  el(SAND_IDS.iron).setAttribute('aria-label', dict.sandIron);
+  el(SAND_IDS.amber).setAttribute('aria-label', dict.sandAmber);
+  canvas.setAttribute('aria-label', dict.appName);
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: APP_SLUG, v: RELEASE, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  syncControlUI();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// Toast helper (floating overlay, never shifts layout)
+function showToast(text, actionLabel, onAction) {
+  clearTimeout(toastTimer);
+  toastEl.textContent = '';
+  toastEl.appendChild(document.createTextNode(text));
+  if (actionLabel && onAction) {
+    const spacer = document.createTextNode('  ');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = actionLabel;
+    btn.style.cssText = 'min-height:28px;min-width:auto;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,0.2);color:#fff;font-size:0.84rem;pointer-events:auto;';
+    btn.onclick = () => {
+      onAction();
+      toastEl.hidden = true;
+    };
+    toastEl.appendChild(spacer);
+    toastEl.appendChild(btn);
+    toastEl.style.pointerEvents = 'auto';
+  } else {
+    toastEl.style.pointerEvents = 'none';
+  }
+  toastEl.hidden = false;
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, actionLabel ? 3600 : 1800);
+}
+
+// Wake Lock (native only — strictly zero silent audio keep-awake)
+async function syncWakeLock() {
+  const want = running && progress < 1 && document.visibilityState === 'visible';
+  if (!('wakeLock' in navigator)) {
+    wakeNote.textContent = t('wakeUnsupported');
+    return;
+  }
+  wakeNote.textContent = t('wakeActive');
+  if (want && !wakeLock) {
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      wakeLock = lock;
+      lock.addEventListener('release', () => {
+        if (wakeLock === lock) wakeLock = null;
+      });
+    } catch { /* Permission or low-battery refusal is non-fatal */ }
+  } else if (!want && wakeLock) {
+    try { await wakeLock.release(); } catch {}
+    wakeLock = null;
+  }
+}
+
+// Procedural subtle sand audio (strictly active ONLY while flowing & unmuted)
+const sandAudio = {
+  ctx: null,
+  gain: null,
+  filter: null,
+  source: null,
+  unlocked: false,
+
+  ensure() {
+    if (this.ctx) return this.ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      const ac = new AC();
+      const bufferLen = ac.sampleRate * 2;
+      const buf = ac.createBuffer(1, bufferLen, ac.sampleRate);
+      const ch = buf.getChannelData(0);
+      // Sparse mineral grain noise: tiny delicate ticks blended with airy pink floor
+      let last = 0;
+      for (let i = 0; i < bufferLen; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.08 * white) / 1.08;
+        const grain = Math.random() > 0.991 ? (Math.random() * 2 - 1) * 0.85 : 0;
+        const shimmer = Math.random() > 0.997 ? (Math.random() * 2 - 1) * 1.1 : 0;
+        ch[i] = (last * 0.16 + white * 0.09 + grain * 0.24 + shimmer * 0.2) * 0.55;
+      }
+      const noiseNode = ac.createBufferSource();
+      noiseNode.buffer = buf;
+      noiseNode.loop = true;
+
+      const hp = ac.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2100;
+      hp.Q.value = 0.7;
+
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 4600;
+      bp.Q.value = 0.85;
+
+      const gain = ac.createGain();
+      gain.gain.value = 0;
+
+      noiseNode.connect(hp);
+      hp.connect(bp);
+      bp.connect(gain);
+      gain.connect(ac.destination);
+      noiseNode.start();
+
+      this.ctx = ac;
+      this.source = noiseNode;
+      this.filter = bp;
+      this.gain = gain;
+      return ac;
+    } catch {
+      return null;
+    }
+  },
+
+  unlock() {
+    this.unlocked = true;
+    const ac = this.ensure();
+    if (ac && ac.state === 'suspended' && !prefs.muted && running && progress < 1) {
+      ac.resume().catch(() => {});
+    }
+  },
+
+  update(flowFactor) {
+    if (!this.ctx || !this.gain) return;
+    const audible = this.unlocked && !prefs.muted && running && progress < 1 &&
+      flowFactor > 0.02 && document.visibilityState === 'visible';
+    const targetGain = audible ? 0.015 + 0.045 * flowFactor : 0;
+    const now = this.ctx.currentTime;
+    this.gain.gain.setTargetAtTime(targetGain, now, audible ? 0.08 : 0.05);
+    if (this.filter) {
+      this.filter.frequency.setTargetAtTime(3800 + 1400 * flowFactor, now, 0.12);
+    }
+    if (!audible && this.ctx.state === 'running' && targetGain === 0 && this.gain.gain.value < 0.001) {
+      this.ctx.suspend().catch(() => {});
+    } else if (audible && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  },
+
+  playChime() {
+    if (!this.unlocked || prefs.muted || !prefs.chime || document.visibilityState !== 'visible') return;
+    const ac = this.ensure();
+    if (!ac) return;
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    const now = ac.currentTime;
+    for (const [freq, amp, dur] of [[1046.5, 0.045, 1.35], [2093, 0.018, 0.9]]) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(amp, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    }
+  },
+
+  suspend() {
+    if (!this.ctx) return;
+    try {
+      this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+      if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+    } catch {}
+  },
+
+  close() {
+    if (!this.ctx) return;
+    try {
+      this.source?.stop();
+      this.ctx.close().catch(() => {});
+    } catch {}
+    this.ctx = null;
+    this.source = null;
+    this.filter = null;
+    this.gain = null;
+  }
+};
+
+// First user gesture unlocks Web Audio politely without disturbing silent state
+window.addEventListener('pointerdown', () => { sandAudio.unlock(); }, { once: true, passive: true });
+window.addEventListener('keydown', () => { sandAudio.unlock(); }, { once: true });
+
+// Hourglass geometry & exact area-integral volume lookup table
+const LUT_N = 200;
+function bulbHalfWidthNorm(v) {
+  const av = Math.min(1, Math.abs(v));
+  // Smooth waist transitioning to gracefully rounded blown-glass bulbs
+  const t = Math.pow(av, 0.8);
+  return 0.062 + 0.425 * (0.5 - 0.5 * Math.cos(Math.PI * t));
+}
+
+// Precompute cumulative cross-sectional area from neck (0) to bulb end (1)
+// Note: we use area ~ r^2 (3D rotational volume intuition) for ultra-authentic level speed!
+const AREA_LUT = new Float64Array(LUT_N + 1);
+let TOTAL_VOL = 0;
+for (let i = 1; i <= LUT_N; i++) {
+  const v0 = (i - 1) / LUT_N;
+  const v1 = i / LUT_N;
+  const r0 = bulbHalfWidthNorm(v0);
+  const r1 = bulbHalfWidthNorm(v1);
+  // 2D-3D hybrid weighting makes upper/lower sand visually balanced & physically convincing
+  const slice = 0.5 * (Math.pow(r0, 1.55) + Math.pow(r1, 1.55)) * (v1 - v0);
+  TOTAL_VOL += slice;
+  AREA_LUT[i] = TOTAL_VOL;
+}
+for (let i = 0; i <= LUT_N; i++) AREA_LUT[i] /= TOTAL_VOL;
+
+// Given fill fraction from neck toward cap (0..1), return normalized distance v from neck (0..1)
+function levelFromNeck(frac) {
+  const f = Math.max(0, Math.min(1, frac));
+  let lo = 0, hi = LUT_N;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (AREA_LUT[mid] < f) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo === 0) return 0;
+  const a0 = AREA_LUT[lo - 1];
+  const a1 = AREA_LUT[lo];
+  const t = a1 > a0 ? (f - a0) / (a1 - a0) : 0;
+  return (lo - 1 + t) / LUT_N;
+}
+
+// Given fill fraction from outer cap inward toward neck (0..1), return normalized distance v from neck
+function levelFromCap(frac) {
+  return levelFromNeck(1 - Math.max(0, Math.min(1, frac)));
+}
+
+// Procedural grain texture cache (offscreen canvas per sand color)
+const textureCache = new Map();
+function getSandPattern(sandKey) {
+  if (textureCache.has(sandKey)) return textureCache.get(sandKey);
+  const p = SAND_PALETTES[sandKey];
+  const tile = document.createElement('canvas');
+  tile.width = 96;
+  tile.height = 96;
+  const g = tile.getContext('2d');
+  g.fillStyle = p.base;
+  g.fillRect(0, 0, 96, 96);
+  // Deterministic pseudo-random mineral speckles for authentic organic grit
+  let seed = sandKey === 'silica' ? 1337 : sandKey === 'iron' ? 7331 : 4242;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 620; i++) {
+    g.fillStyle = p.specks[i % p.specks.length];
+    g.globalAlpha = 0.25 + rand() * 0.45;
+    const x = Math.floor(rand() * 96);
+    const y = Math.floor(rand() * 96);
+    const s = rand() > 0.85 ? 2 : 1;
+    g.fillRect(x, y, s, s);
+  }
+  g.globalAlpha = 1;
+  const pattern = ctx.createPattern(tile, 'repeat');
+  textureCache.set(sandKey, pattern);
+  return pattern;
+}
+
+// Lightweight falling grain particle pool (zero GC allocations per frame)
+const MAX_PARTICLES = 180;
+const particles = Array.from({ length: MAX_PARTICLES }, () => ({
+  active: false, x: 0, y: 0, vx: 0, vy: 0, size: 1, alpha: 1, life: 0, maxLife: 1, splash: false
+}));
+let spawnAccum = 0;
+
+function resetParticles() {
+  for (const pt of particles) pt.active = false;
+  spawnAccum = 0;
+}
+
+function spawnFallingGrain(flowFactor, tiltRad, sandBottomY, neckR) {
+  for (const pt of particles) {
+    if (pt.active) continue;
+    pt.active = true;
+    pt.splash = false;
+    pt.x = (Math.random() - 0.5) * neckR * 0.9;
+    pt.y = 0.015;
+    // Redirect slightly with gravity relative to rotated glass frame
+    pt.vx = (Math.random() - 0.5) * 0.04;
+    pt.vy = 0.35 + Math.random() * 0.35 * flowFactor;
+    pt.size = 0.9 + Math.random() * 1.4;
+    pt.alpha = 0.45 + Math.random() * 0.5;
+    pt.life = 0;
+    pt.maxLife = Math.max(0.25, (sandBottomY + 0.25) / 1.1);
+    return;
+  }
+}
+
+function spawnSplash(x, y, gravSin) {
+  let spawned = 0;
+  for (const pt of particles) {
+    if (pt.active) continue;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    pt.active = true;
+    pt.splash = true;
+    pt.x = x + (Math.random() - 0.5) * 0.025;
+    pt.y = y;
+    pt.vx = dir * (0.08 + Math.random() * 0.18) + gravSin * 0.14;
+    pt.vy = -(0.06 + Math.random() * 0.14);
+    pt.size = 0.8 + Math.random() * 1.1;
+    pt.alpha = 0.65;
+    pt.life = 0;
+    pt.maxLife = 0.24 + Math.random() * 0.22;
+    if (++spawned >= 2) return;
+  }
+}
+
+// Compute flow rate modifier from tilt angle
+function flowRateForTilt(deg) {
+  const absDeg = Math.abs(deg);
+  if (absDeg >= 72) return 0;
+  if (absDeg <= 5) return 1;
+  const norm = absDeg / 72;
+  return Math.max(0.08, Math.cos(norm * Math.PI * 0.5));
+}
+
+// Resize canvas sharply with DPR capped at 2.5
+let viewW = 360;
+let viewH = 440;
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  viewW = rect.width;
+  viewH = rect.height;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+// Build hourglass outer/inner glass path helper
+function traceBulbPath(c, halfH, scaleW) {
+  const steps = 64;
+  c.beginPath();
+  for (let i = -steps; i <= steps; i++) {
+    const v = i / steps;
+    const x = bulbHalfWidthNorm(v) * scaleW;
+    const y = v * halfH;
+    if (i === -steps) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  for (let i = steps; i >= -steps; i--) {
+    const v = i / steps;
+    const x = -bulbHalfWidthNorm(v) * scaleW;
+    const y = v * halfH;
+    c.lineTo(x, y);
+  }
+  c.closePath();
+}
+
+function drawRoundedRect(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+function renderHourglass(dt, flowFactor) {
+  if (!ctx || !viewW || !viewH) return;
+  ctx.clearRect(0, 0, viewW, viewH);
+
+  const pal = SAND_PALETTES[activeSand];
+  const sandPattern = getSandPattern(activeSand);
+  const cx = viewW * 0.5;
+  const cy = viewH * 0.5;
+
+  // Frame size generously scaled to viewport while keeping safe rotation margin
+  const maxUnit = Math.min(viewH * 0.41, viewW * 0.62);
+  const halfH = Math.max(82, maxUnit);
+  const scaleW = halfH * 0.92;
+  const capW = scaleW * 1.1;
+  const capH = Math.max(12, halfH * 0.088);
+
+  // Subtle ambient contact shadow underneath hourglass
+  ctx.save();
+  ctx.translate(cx, cy + halfH + capH + 14);
+  const shadowGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, capW * 0.56);
+  shadowGrad.addColorStop(0, 'rgba(42, 37, 30, 0.16)');
+  shadowGrad.addColorStop(1, 'rgba(42, 37, 30, 0)');
+  ctx.fillStyle = shadowGrad;
+  ctx.scale(1, 0.2);
+  ctx.beginPath();
+  ctx.arc(0, 0, capW * 0.56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Gentle rotation combining visual flip + subtle live physical tilt cue (up to ±12° visually)
+  const tiltRad = (tiltDeg * Math.PI) / 180;
+  const visualTilt = Math.max(-14, Math.min(14, tiltDeg * 0.28)) * Math.PI / 180;
+  const rot = flipAngle + visualTilt;
+  // Relative angle between true Earth gravity and the tilted glass axis
+  const gravSin = -Math.sin(tiltRad * 0.42);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+
+  // 1. Subtle interior borosilicate glass backdrop
+  traceBulbPath(ctx, halfH, scaleW);
+  const glassFill = ctx.createLinearGradient(-scaleW * 0.5, -halfH, scaleW * 0.5, halfH);
+  glassFill.addColorStop(0, pal.innerTint);
+  glassFill.addColorStop(0.32, pal.innerBack);
+  glassFill.addColorStop(0.7, 'rgba(255, 255, 255, 0.02)');
+  glassFill.addColorStop(1, pal.innerTint);
+  ctx.fillStyle = glassFill;
+  ctx.fill();
+
+  // 2. Clipped sand interior (upper funnel + falling stream + lower mound)
+  ctx.save();
+  traceBulbPath(ctx, halfH, scaleW);
+  ctx.clip();
+
+  // Slope driven by real angle of repose + phone tilt (capped realistically at ~30°)
+  const slopeTilt = Math.tan(Math.max(-0.5, Math.min(0.5, -tiltRad * 0.58)));
+
+  // Upper bulb sand (fraction remaining = 1 - progress)
+  const topFrac = Math.max(0, 1 - progress);
+  if (topFrac > 0.002) {
+    // Bottom of top sand sits right at neck (v = 0); top surface moves down toward neck as it drains
+    const vSurface = -levelFromNeck(topFrac);
+    const ySurf = vSurface * halfH;
+    const dimple = flowFactor > 0.02 && running && topFrac > 0.02
+      ? Math.min(halfH * 0.12, (0.04 + 0.075 * topFrac) * halfH * flowFactor)
+      : 0;
+    const topMaxW = scaleW * 0.65;
+    const tiltDrop = slopeTilt * topMaxW * 0.55;
+
+    ctx.beginPath();
+    ctx.moveTo(-topMaxW, ySurf - tiltDrop);
+    // Smooth concave funnel dipping toward neck when flowing
+    const funnelShift = gravSin * scaleW * 0.06;
+    ctx.quadraticCurveTo(funnelShift, ySurf + dimple * 1.45, topMaxW, ySurf + tiltDrop);
+    ctx.lineTo(topMaxW, 4);
+    ctx.lineTo(-topMaxW, 4);
+    ctx.closePath();
+
+    ctx.fillStyle = sandPattern;
+    ctx.fill();
+
+    // Directional lighting across curved upper sand mass
+    const shadeTop = ctx.createLinearGradient(-scaleW * 0.45, ySurf, scaleW * 0.45, 0);
+    shadeTop.addColorStop(0, 'rgba(255, 252, 244, 0.24)');
+    shadeTop.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
+    shadeTop.addColorStop(1, 'rgba(30, 24, 18, 0.24)');
+    ctx.fillStyle = shadeTop;
+    ctx.fill();
+
+    // Soft top crest rim highlight
+    ctx.strokeStyle = pal.light;
+    ctx.globalAlpha = activeSand === 'iron' ? 0.35 : 0.65;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-topMaxW, ySurf - tiltDrop);
+    ctx.quadraticCurveTo(funnelShift, ySurf + dimple * 1.45, topMaxW, ySurf + tiltDrop);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Lower bulb sand mound (fraction accumulated = progress)
+  const botFrac = Math.max(0, progress);
+  let apexY = halfH;
+  let apexX = gravSin * scaleW * 0.24;
+  if (botFrac > 0.002) {
+    const vBase = levelFromCap(botFrac); // distance from neck down to sand edge
+    const yEdge = vBase * halfH;
+    const coneH = botFrac < 0.96
+      ? Math.min(halfH * 0.28, (0.045 + 0.22 * Math.sin(botFrac * Math.PI * 0.86)) * halfH)
+      : (1 - botFrac) * halfH * 2.5;
+    apexY = Math.max(halfH * 0.08, yEdge - coneH * 0.72);
+    const botMaxW = scaleW * 0.65;
+    const tiltShiftY = slopeTilt * botMaxW * 0.55;
+    const edgeShiftX = Math.max(-scaleW * 0.18, Math.min(scaleW * 0.18, apexX));
+    apexX = edgeShiftX;
+
+    const yLeft = Math.min(halfH + 8, yEdge + coneH * 0.28 - tiltShiftY);
+    const yRight = Math.min(halfH + 8, yEdge + coneH * 0.28 + tiltShiftY);
+
+    ctx.beginPath();
+    ctx.moveTo(-botMaxW, yLeft);
+    ctx.quadraticCurveTo(apexX - scaleW * 0.16, apexY + coneH * 0.22, apexX, apexY);
+    ctx.quadraticCurveTo(apexX + scaleW * 0.16, apexY + coneH * 0.22, botMaxW, yRight);
+    ctx.lineTo(botMaxW, halfH + 10);
+    ctx.lineTo(-botMaxW, halfH + 10);
+    ctx.closePath();
+
+    ctx.fillStyle = sandPattern;
+    ctx.fill();
+
+    // Sculpted conical shadow side gives unmistakable 3D mineral volume
+    const shadeBot = ctx.createLinearGradient(-scaleW * 0.45, apexY, scaleW * 0.45, halfH);
+    shadeBot.addColorStop(0, 'rgba(255, 252, 244, 0.22)');
+    shadeBot.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
+    shadeBot.addColorStop(1, 'rgba(25, 20, 15, 0.26)');
+    ctx.fillStyle = shadeBot;
+    ctx.fill();
+
+    // Soft bright slope highlight toward light source (top-left)
+    ctx.strokeStyle = pal.light;
+    ctx.globalAlpha = activeSand === 'iron' ? 0.3 : 0.6;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-botMaxW, yLeft);
+    ctx.quadraticCurveTo(apexX - scaleW * 0.16, apexY + coneH * 0.22, apexX, apexY);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Falling slender sand stream & particle simulation
+  const isPouring = running && progress < 1 && flowFactor > 0.02 && flipAngle < 0.35 && flipAngle > -0.35;
+  const neckPxR = bulbHalfWidthNorm(0) * scaleW;
+  const targetYNorm = apexY / halfH;
+
+  if (isPouring) {
+    // Core delicate stream filament curving toward true gravity inside the glass
+    const streamW = Math.max(1.2, neckPxR * 0.36 * (0.5 + 0.5 * flowFactor));
+    const impactX = Math.max(-scaleW * 0.24, Math.min(scaleW * 0.24, gravSin * scaleW * 0.24));
+    ctx.save();
+    ctx.strokeStyle = pal.stream;
+    ctx.lineWidth = streamW;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.72 * Math.min(1, flowFactor * 1.15);
+    ctx.beginPath();
+    ctx.moveTo(0, -halfH * 0.02);
+    ctx.quadraticCurveTo(impactX * 0.42, apexY * 0.48, impactX, apexY + 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Spawn micro-grains proportional to flow rate
+    spawnAccum += dt * (46 + 44 * flowFactor);
+    while (spawnAccum >= 1) {
+      spawnAccum -= 1;
+      spawnFallingGrain(flowFactor, tiltRad, targetYNorm, neckPxR / scaleW);
+    }
+  }
+
+  // Update & render lightweight falling and splashing mineral specks
+  for (const pt of particles) {
+    if (!pt.active) continue;
+    pt.life += dt;
+    if (pt.life >= pt.maxLife) {
+      pt.active = false;
+      continue;
+    }
+    const gForce = pt.splash ? 1.55 : 2.1;
+    pt.vx += gravSin * 0.95 * dt;
+    pt.vy += gForce * dt;
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+
+    const px = pt.x * scaleW;
+    const py = pt.y * halfH;
+    if (!pt.splash && py >= apexY) {
+      if (Math.random() < 0.42) spawnSplash(pt.x, apexY / halfH, gravSin);
+      pt.active = false;
+      continue;
+    }
+    const fade = 1 - pt.life / pt.maxLife;
+    ctx.globalAlpha = pt.alpha * fade;
+    ctx.fillStyle = pt.splash ? pal.light : (Math.random() > 0.5 ? pal.light : pal.mid);
+    ctx.fillRect(px - pt.size * 0.5, py - pt.size * 0.5, pt.size, pt.size);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore(); // end bulb clip
+
+  // 3. Crisp borosilicate glass outer wall & delicate optical highlights
+  traceBulbPath(ctx, halfH, scaleW);
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.stroke();
+
+  traceBulbPath(ctx, halfH, scaleW);
+  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = 'rgba(58, 52, 44, 0.34)';
+  ctx.stroke();
+
+  // Left curved studio window reflection streak
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  for (const sign of [-1, 1]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const frac = 0.22 + (i / 18) * 0.58;
+      const v = sign * frac;
+      const x = -bulbHalfWidthNorm(v) * scaleW * 0.78;
+      const y = v * halfH;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.lineWidth = 1.6;
+  for (const sign of [-1, 1]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const frac = 0.32 + (i / 12) * 0.42;
+      const v = sign * frac;
+      const x = bulbHalfWidthNorm(v) * scaleW * 0.83;
+      const y = v * halfH;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 4. Turned matte walnut/ash minimalist end caps (top & bottom)
+  for (const sign of [-1, 1]) {
+    // Subtle flat glass shadow & cap rim where bulb enters turned wood
+    const capY = sign === -1 ? -halfH - capH + 1 : halfH - 1;
+    drawRoundedRect(ctx, -capW * 0.5, capY, capW, capH, 5);
+    const woodGrad = ctx.createLinearGradient(0, capY, 0, capY + capH);
+    woodGrad.addColorStop(0, '#6a5b4a');
+    woodGrad.addColorStop(0.28, '#54473a');
+    woodGrad.addColorStop(1, '#3b3127');
+    ctx.fillStyle = woodGrad;
+    ctx.fill();
+
+    // Fine top bevel gleam
+    ctx.strokeStyle = 'rgba(255, 245, 230, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-capW * 0.47, capY + 1.5);
+    ctx.lineTo(capW * 0.47, capY + 1.5);
+    ctx.stroke();
+
+    // Subtle seat contact shadow where glass enters wooden cap
+    ctx.strokeStyle = 'rgba(24, 19, 14, 0.26)';
+    ctx.lineWidth = 1.6;
+    const seatY = sign === -1 ? capY + capH : capY;
+    ctx.beginPath();
+    ctx.moveTo(-scaleW * 0.485, seatY);
+    ctx.lineTo(scaleW * 0.485, seatY);
+    ctx.stroke();
+  }
+
+  ctx.restore(); // end rotation
+}
+
+// UI synchronization (never shifts layout)
+function syncControlUI() {
+  for (const min of PRESETS) {
+    el(PRESET_IDS[min]).setAttribute('aria-pressed', String(activeMinutes === min));
+  }
+  for (const key of SAND_KEYS) {
+    el(SAND_IDS[key]).setAttribute('aria-pressed', String(activeSand === key));
+  }
+  muteBtn.setAttribute('aria-pressed', String(prefs.muted));
+  muteBtn.setAttribute('aria-label', t(prefs.muted ? 'unmuteLabel' : 'muteLabel'));
+  el('iconSoundOn').hidden = prefs.muted;
+  el('iconSoundOff').hidden = !prefs.muted;
+
+  const isPaused = !running && progress < 1;
+  pauseBtn.setAttribute('aria-pressed', String(isPaused));
+  pauseBtn.setAttribute('aria-label', t(isPaused ? 'resumeLabel' : 'pauseLabel'));
+  el('iconPause').hidden = isPaused;
+  el('iconPlay').hidden = !isPaused;
+
+  flipBtn.classList.toggle('complete-pulse', progress >= 1);
+
+  motionToggle.setAttribute('aria-pressed', String(sensorActive));
+  motionToggle.textContent = t(sensorActive ? 'on' : 'off');
+  motionStatus.textContent = t(sensorStateKey);
+
+  chimeToggle.setAttribute('aria-pressed', String(prefs.chime));
+  chimeToggle.textContent = t(prefs.chime ? 'on' : 'off');
+
+  let note = '';
+  if (progress >= 1) note = t('stateComplete');
+  else if (!running) note = t('statePaused');
+  else if (Math.abs(tiltDeg) >= 72) note = t('stateHeld');
+  else if (Math.abs(manualTiltDeg) >= 5) note = t('stateTilt', { deg: Math.round(manualTiltDeg) });
+  stateNote.textContent = note;
+}
+
+// Core user actions
+function flipHourglass() {
+  sandAudio.unlock();
+  const wasComplete = progress >= 1;
+  progress = wasComplete ? 0 : Math.max(0, Math.min(1, 1 - progress));
+  running = true;
+  flipFrom = Math.PI;
+  flipStart = performance.now();
+  flipAngle = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : Math.PI;
+  resetParticles();
+  syncControlUI();
+  syncWakeLock();
+  ensureLoop();
+}
+
+function selectPreset(min, skipToast) {
+  if (!PRESETS.includes(min)) return;
+  sandAudio.unlock();
+  const prevMinutes = activeMinutes;
+  const prevProgress = progress;
+  const prevRunning = running;
+  activeMinutes = min;
+  prefs.minutes = min;
+  savePrefs();
+  progress = 0;
+  running = true;
+  resetParticles();
+  syncControlUI();
+  syncWakeLock();
+  ensureLoop();
+  if (!skipToast && prevProgress > 0.04 && prevProgress < 0.99 && prevMinutes !== min) {
+    undoState = { minutes: prevMinutes, progress: prevProgress, running: prevRunning };
+    showToast(t('presetChanged', { n: min }), t('undo'), () => {
+      if (!undoState) return;
+      activeMinutes = undoState.minutes;
+      prefs.minutes = undoState.minutes;
+      progress = undoState.progress;
+      running = undoState.running;
+      undoState = null;
+      savePrefs();
+      resetParticles();
+      syncControlUI();
+      syncWakeLock();
+      ensureLoop();
+    });
+  }
+}
+
+function selectSand(key) {
+  if (!SAND_KEYS.includes(key)) return;
+  activeSand = key;
+  prefs.sand = key;
+  savePrefs();
+  syncControlUI();
+  ensureLoop();
+}
+
+function toggleMute() {
+  prefs.muted = !prefs.muted;
+  savePrefs();
+  if (prefs.muted) sandAudio.suspend();
+  else sandAudio.unlock();
+  syncControlUI();
+}
+
+function togglePause() {
+  sandAudio.unlock();
+  if (progress >= 1) {
+    flipHourglass();
+    return;
+  }
+  running = !running;
+  if (!running) sandAudio.suspend();
+  syncControlUI();
+  syncWakeLock();
+  ensureLoop();
+}
+
+function resetFull() {
+  sandAudio.unlock();
+  progress = 0;
+  running = true;
+  manualTiltDeg = 0;
+  targetTiltDeg = 0;
+  resetParticles();
+  syncControlUI();
+  syncWakeLock();
+  showToast(t('resetDone'));
+  ensureLoop();
+}
+
+// Device orientation listeners (tilt slope + 180° flip detection)
+function onDeviceOrientation(event) {
+  if (!sensorActive) return;
+  const beta = event.beta;
+  const gamma = event.gamma;
+  if (typeof gamma === 'number' && Number.isFinite(gamma)) {
+    const clamped = Math.max(-75, Math.min(75, gamma));
+    targetTiltDeg = Math.abs(clamped) < 4 ? 0 : clamped;
+  }
+  if (typeof beta === 'number' && Number.isFinite(beta)) {
+    const isUpsideDown = beta < -48 && beta > -135;
+    const isUpright = beta > 48 && beta < 135;
+    const now = performance.now();
+    if (isUpsideDown && deviceOrientationUp) {
+      if (!invertSince) invertSince = now;
+      else if (now - invertSince > 450 && now - lastAutoFlipAt > 1400) {
+        deviceOrientationUp = false;
+        lastAutoFlipAt = now;
+        invertSince = 0;
+        flipHourglass();
+      }
+    } else if (isUpright && !deviceOrientationUp) {
+      if (!invertSince) invertSince = now;
+      else if (now - invertSince > 450 && now - lastAutoFlipAt > 1400) {
+        deviceOrientationUp = true;
+        lastAutoFlipAt = now;
+        invertSince = 0;
+        flipHourglass();
+      }
+    } else {
+      invertSince = 0;
+    }
+  }
+}
+
+async function enableMotionSensors() {
+  if (typeof window.DeviceOrientationEvent === 'undefined') {
+    sensorActive = false;
+    sensorStateKey = 'motionUnsupported';
+    syncControlUI();
+    return;
+  }
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const res = await DeviceOrientationEvent.requestPermission();
+      if (res !== 'granted') {
+        sensorActive = false;
+        sensorStateKey = 'motionDenied';
+        prefs.motionEnabled = false;
+        savePrefs();
+        syncControlUI();
+        return;
+      }
+    } catch {
+      sensorActive = false;
+      sensorStateKey = 'motionDenied';
+      prefs.motionEnabled = false;
+      savePrefs();
+      syncControlUI();
+      return;
+    }
+  }
+  sensorActive = true;
+  sensorStateKey = 'motionOn';
+  prefs.motionEnabled = true;
+  savePrefs();
+  window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+  syncControlUI();
+}
+
+function disableMotionSensors() {
+  sensorActive = false;
+  sensorStateKey = 'motionOff';
+  prefs.motionEnabled = false;
+  savePrefs();
+  window.removeEventListener('deviceorientation', onDeviceOrientation);
+  targetTiltDeg = manualTiltDeg;
+  invertSince = 0;
+  syncControlUI();
+}
+
+// Auto-restore sensor permission gracefully on Android/desktop browsers that don't require gesture
+if (prefs.motionEnabled && typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof DeviceOrientationEvent.requestPermission !== 'function') {
+  sensorActive = true;
+  sensorStateKey = 'motionOn';
+  window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+}
+
+// Wire controls
+flipBtn.onclick = flipHourglass;
+muteBtn.onclick = toggleMute;
+pauseBtn.onclick = togglePause;
+resetBtn.onclick = resetFull;
+el('help').onclick = () => dialog.showModal();
+motionToggle.onclick = () => {
+  if (sensorActive) disableMotionSensors();
+  else enableMotionSensors();
+};
+chimeToggle.onclick = () => {
+  prefs.chime = !prefs.chime;
+  savePrefs();
+  syncControlUI();
+};
+
+for (const min of PRESETS) {
+  el(PRESET_IDS[min]).onclick = () => selectPreset(min, false);
+}
+for (const key of SAND_KEYS) {
+  el(SAND_IDS[key]).onclick = () => selectSand(key);
+}
+
+// Share preset button (R053 — placed inside ? dialog top)
+shareBtn.onclick = async () => {
+  const shareUrl = OFFICIAL_URL + '#min=' + activeMinutes + '&sand=' + activeSand;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: t('appName'), url: shareUrl });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast(t('shareCopied'));
+  } catch {
+    showToast(shareUrl);
+  }
+};
+
+// Interactive tactile drag tilt on canvas (desktop / mouse / touch)
+canvas.addEventListener('pointerdown', event => {
+  if (event.button && event.button !== 0) return;
+  dragStartX = event.clientX;
+  dragBaseTilt = manualTiltDeg;
+  try { canvas.setPointerCapture(event.pointerId); } catch {}
+});
+canvas.addEventListener('pointermove', event => {
+  if (dragStartX === null) return;
+  const dx = event.clientX - dragStartX;
+  manualTiltDeg = Math.max(-75, Math.min(75, dragBaseTilt + dx * 0.45));
+  if (!sensorActive) targetTiltDeg = manualTiltDeg;
+  syncControlUI();
+});
+function endDrag() {
+  if (dragStartX === null) return;
+  dragStartX = null;
+  manualTiltDeg = 0;
+  if (!sensorActive) targetTiltDeg = 0;
+  syncControlUI();
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// Keyboard shortcuts
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (dialog.open) {
+    if (event.key === 'Escape') dialog.close();
+    return;
+  }
+  const key = event.key;
+  if (key === '?') {
+    event.preventDefault();
+    dialog.showModal();
+  } else if (key === ' ') {
+    event.preventDefault();
+    flipHourglass();
+  } else if (key.toLowerCase() === 'p') {
+    event.preventDefault();
+    togglePause();
+  } else if (key.toLowerCase() === 'm') {
+    event.preventDefault();
+    toggleMute();
+  } else if (key === 'ArrowLeft') {
+    event.preventDefault();
+    manualTiltDeg = Math.max(-75, manualTiltDeg - 12);
+    if (!sensorActive) targetTiltDeg = manualTiltDeg;
+    syncControlUI();
+  } else if (key === 'ArrowRight') {
+    event.preventDefault();
+    manualTiltDeg = Math.min(75, manualTiltDeg + 12);
+    if (!sensorActive) targetTiltDeg = manualTiltDeg;
+    syncControlUI();
+  } else if (key === '0') {
+    manualTiltDeg = 0;
+    if (!sensorActive) targetTiltDeg = 0;
+    syncControlUI();
+  } else if (/^[1-5]$/.test(key)) {
+    selectPreset(PRESETS[Number(key) - 1], false);
+  }
+});
+
+// Animation & timekeeping loop with clean lifecycle teardown
+function stepFrame(now) {
+  rafId = null;
+  if (document.visibilityState !== 'visible') return;
+  const dt = lastFrameMs ? Math.min(0.1, Math.max(0.001, (now - lastFrameMs) / 1000)) : 1 / 60;
+  lastFrameMs = now;
+
+  // Smoothly animate flip rotation back to 0
+  if (flipAngle !== 0) {
+    const elapsed = (now - flipStart) / FLIP_MS;
+    if (elapsed >= 1) {
+      flipAngle = 0;
+    } else {
+      // Smooth cubic ease-out
+      const ease = 1 - Math.pow(1 - elapsed, 3);
+      flipAngle = flipFrom * (1 - ease);
+    }
+  }
+
+  // Smooth low-pass filter for tilt angle
+  const goalTilt = sensorActive ? targetTiltDeg : manualTiltDeg;
+  tiltDeg += (goalTilt - tiltDeg) * Math.min(1, dt * 8.5);
+  if (Math.abs(tiltDeg) < 0.05 && goalTilt === 0) tiltDeg = 0;
+
+  const flowFactor = flowRateForTilt(tiltDeg);
+  if (running && progress < 1 && flowFactor > 0) {
+    const prev = progress;
+    progress = Math.min(1, progress + (dt * flowFactor) / (activeMinutes * 60));
+    if (progress >= 1 && prev < 1) {
+      running = false;
+      sandAudio.suspend();
+      sandAudio.playChime();
+      syncControlUI();
+      syncWakeLock();
+    }
+  }
+
+  sandAudio.update(flowFactor);
+  renderHourglass(dt, flowFactor);
+
+  if (running && progress < 1 || flipAngle !== 0 || Math.abs(tiltDeg - goalTilt) > 0.08 || particles.some(p => p.active)) {
+    rafId = requestAnimationFrame(stepFrame);
+  } else {
+    lastFrameMs = 0;
+  }
+}
+
+function ensureLoop() {
+  if (rafId === null && document.visibilityState === 'visible') {
+    lastFrameMs = 0;
+    rafId = requestAnimationFrame(stepFrame);
+  }
+}
+
+// Handle backgrounding accurately (exact elapsed wall clock delta, pause sound & wake lock)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    hiddenAtMs = Date.now();
+    sandAudio.suspend();
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    syncWakeLock();
+  } else {
+    if (hiddenAtMs !== null && running && progress < 1) {
+      const awaySec = Math.max(0, (Date.now() - hiddenAtMs) / 1000);
+      const flowFactor = flowRateForTilt(tiltDeg);
+      if (flowFactor > 0) {
+        progress = Math.min(1, progress + (awaySec * flowFactor) / (activeMinutes * 60));
+        if (progress >= 1) running = false;
+      }
+    }
+    hiddenAtMs = null;
+    syncControlUI();
+    syncWakeLock();
+    ensureLoop();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  sandAudio.close();
+  if (wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+});
+
+// Keep canvas sharp when orientation/viewport changes
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  renderHourglass(0.016, flowRateForTilt(tiltDeg));
+  ensureLoop();
+});
+
+// Also ensure arrow/drag immediately redraws even when paused
+canvas.addEventListener('pointermove', () => ensureLoop());
+document.addEventListener('keydown', () => ensureLoop());
+
+// Boot
+translate();
+resizeCanvas();
+renderHourglass(0, flowRateForTilt(tiltDeg));
+syncWakeLock();
+ensureLoop();
+</script>
+</body>
+</html>
