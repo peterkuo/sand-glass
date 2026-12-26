@@ -51,6 +51,7 @@ const ctx = canvas.getContext('2d');
 const stateNote = el('stateNote');
 const toastEl = el('toast');
 const flipBtn = el('flipBtn');
+const motionBtn = el('motionBtn');
 const muteBtn = el('muteBtn');
 const pauseBtn = el('pauseBtn');
 const motionToggle = el('motionToggle');
@@ -166,6 +167,8 @@ let lastFrameMs = 0;
 let hiddenAtMs = null;
 let toastTimer = null;
 let undoState = null;
+let showMotionHint = false;
+let motionHintTimer = null;
 
 // Exposes flowing guard for site.js manual update safety
 function isSandFlowing() {
@@ -257,7 +260,13 @@ language.onchange = () => {
 };
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-// Toast helper (floating overlay, never shifts layout)
+// Toast helper (Top-Layer popover with fallback, never shifts layout)
+function hideToast() {
+  clearTimeout(toastTimer);
+  try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch {}
+  toastEl.hidden = true;
+}
+
 function showToast(text, actionLabel, onAction) {
   clearTimeout(toastTimer);
   toastEl.textContent = '';
@@ -267,10 +276,10 @@ function showToast(text, actionLabel, onAction) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = actionLabel;
-    btn.style.cssText = 'min-height:28px;min-width:auto;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,0.2);color:#fff;font-size:0.84rem;pointer-events:auto;';
+    btn.style.cssText = 'min-height:32px;min-width:auto;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.22);color:#fff;font-size:0.84rem;pointer-events:auto;';
     btn.onclick = () => {
       onAction();
-      toastEl.hidden = true;
+      hideToast();
     };
     toastEl.appendChild(spacer);
     toastEl.appendChild(btn);
@@ -279,7 +288,8 @@ function showToast(text, actionLabel, onAction) {
     toastEl.style.pointerEvents = 'none';
   }
   toastEl.hidden = false;
-  toastTimer = setTimeout(() => { toastEl.hidden = true; }, actionLabel ? 3600 : 1800);
+  try { if (typeof toastEl.showPopover === 'function') toastEl.showPopover(); } catch {}
+  toastTimer = setTimeout(hideToast, actionLabel ? 3600 : 1800);
 }
 
 // Wake Lock (native only — strictly zero silent audio keep-awake)
@@ -514,7 +524,7 @@ function getSandPattern(sandKey) {
 // Lightweight falling grain particle pool (zero GC allocations per frame)
 const MAX_PARTICLES = 180;
 const particles = Array.from({ length: MAX_PARTICLES }, () => ({
-  active: false, x: 0, y: 0, vx: 0, vy: 0, size: 1, alpha: 1, life: 0, maxLife: 1, splash: false
+  active: false, x: 0, y: 0, vx: 0, vy: 0, size: 1, alpha: 1, life: 0, maxLife: 1, splash: false, bright: false
 }));
 let spawnAccum = 0;
 
@@ -535,6 +545,7 @@ function spawnFallingGrain(flowFactor, tiltRad, sandBottomY, neckR) {
     pt.vy = 0.35 + Math.random() * 0.35 * flowFactor;
     pt.size = 0.9 + Math.random() * 1.4;
     pt.alpha = 0.45 + Math.random() * 0.5;
+    pt.bright = Math.random() > 0.5;
     pt.life = 0;
     pt.maxLife = Math.max(0.25, (sandBottomY + 0.25) / 1.1);
     return;
@@ -648,8 +659,8 @@ function renderHourglass(dt, flowFactor) {
   const tiltRad = (tiltDeg * Math.PI) / 180;
   const visualTilt = Math.max(-14, Math.min(14, tiltDeg * 0.28)) * Math.PI / 180;
   const rot = flipAngle + visualTilt;
-  // Relative angle between true Earth gravity and the tilted glass axis
-  const gravSin = -Math.sin(tiltRad * 0.42);
+  // Relative angle between true Earth gravity and the clockwise-rotated glass axis
+  const gravSin = Math.sin(tiltRad * 0.42);
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -816,7 +827,7 @@ function renderHourglass(dt, flowFactor) {
     }
     const fade = 1 - pt.life / pt.maxLife;
     ctx.globalAlpha = pt.alpha * fade;
-    ctx.fillStyle = pt.splash ? pal.light : (Math.random() > 0.5 ? pal.light : pal.mid);
+    ctx.fillStyle = (pt.splash || pt.bright) ? pal.light : pal.mid;
     ctx.fillRect(px - pt.size * 0.5, py - pt.size * 0.5, pt.size, pt.size);
   }
   ctx.globalAlpha = 1;
@@ -921,6 +932,9 @@ function syncControlUI() {
 
   flipBtn.classList.toggle('complete-pulse', progress >= 1);
 
+  motionBtn.setAttribute('aria-pressed', String(sensorActive));
+  motionBtn.setAttribute('aria-label', t(sensorActive ? 'motionBtnDisable' : 'motionBtnEnable'));
+
   motionToggle.setAttribute('aria-pressed', String(sensorActive));
   motionToggle.textContent = t(sensorActive ? 'on' : 'off');
   motionStatus.textContent = t(sensorStateKey);
@@ -932,7 +946,8 @@ function syncControlUI() {
   if (progress >= 1) note = t('stateComplete');
   else if (!running) note = t('statePaused');
   else if (Math.abs(tiltDeg) >= 72) note = t('stateHeld');
-  else if (Math.abs(manualTiltDeg) >= 5) note = t('stateTilt', { deg: Math.round(manualTiltDeg) });
+  else if (!sensorActive && Math.abs(manualTiltDeg) >= 5) note = t('stateTilt', { deg: Math.round(manualTiltDeg) });
+  else if (showMotionHint && !sensorActive) note = t('motionHint');
   stateNote.textContent = note;
 }
 
@@ -966,9 +981,10 @@ function selectPreset(min, skipToast) {
   syncControlUI();
   syncWakeLock();
   ensureLoop();
-  if (!skipToast && prevProgress > 0.04 && prevProgress < 0.99 && prevMinutes !== min) {
+  if (!skipToast && prevProgress > 0.04 && prevProgress < 0.99) {
     undoState = { minutes: prevMinutes, progress: prevProgress, running: prevRunning };
-    showToast(t('presetChanged', { n: min }), t('undo'), () => {
+    const msg = prevMinutes === min ? t('resetDone') : t('presetChanged', { n: min });
+    showToast(msg, t('undo'), () => {
       if (!undoState) return;
       activeMinutes = undoState.minutes;
       prefs.minutes = undoState.minutes;
@@ -1016,6 +1032,9 @@ function togglePause() {
 
 function resetFull() {
   sandAudio.unlock();
+  const prevMinutes = activeMinutes;
+  const prevProgress = progress;
+  const prevRunning = running;
   progress = 0;
   running = true;
   manualTiltDeg = 0;
@@ -1023,50 +1042,90 @@ function resetFull() {
   resetParticles();
   syncControlUI();
   syncWakeLock();
-  showToast(t('resetDone'));
+  if (prevProgress > 0.04 && prevProgress < 0.99) {
+    undoState = { minutes: prevMinutes, progress: prevProgress, running: prevRunning };
+    showToast(t('resetDone'), t('undo'), () => {
+      if (!undoState) return;
+      activeMinutes = undoState.minutes;
+      prefs.minutes = undoState.minutes;
+      progress = undoState.progress;
+      running = undoState.running;
+      undoState = null;
+      savePrefs();
+      resetParticles();
+      syncControlUI();
+      syncWakeLock();
+      ensureLoop();
+    });
+  } else {
+    showToast(t('resetDone'));
+  }
   ensureLoop();
 }
 
-// Device orientation listeners (tilt slope + 180° flip detection)
+// Device orientation listeners (tilt slope + 180° flip detection with landscape axis mapping)
+function getScreenAngle() {
+  const raw = (screen.orientation && typeof screen.orientation.angle === 'number')
+    ? screen.orientation.angle
+    : (typeof window.orientation === 'number' ? window.orientation : 0);
+  return ((raw % 360) + 360) % 360;
+}
+
 function onDeviceOrientation(event) {
   if (!sensorActive) return;
   const beta = event.beta;
   const gamma = event.gamma;
-  if (typeof gamma === 'number' && Number.isFinite(gamma)) {
-    const clamped = Math.max(-75, Math.min(75, gamma));
-    targetTiltDeg = Math.abs(clamped) < 4 ? 0 : clamped;
+  if (typeof beta !== 'number' || !Number.isFinite(beta) || typeof gamma !== 'number' || !Number.isFinite(gamma)) return;
+
+  const angle = getScreenAngle();
+  let roll = gamma;
+  let pitch = beta;
+  if (angle === 90) {
+    roll = beta;
+    pitch = -gamma;
+  } else if (angle === 270) {
+    roll = -beta;
+    pitch = gamma;
+  } else if (angle === 180) {
+    roll = -gamma;
+    pitch = -beta;
   }
-  if (typeof beta === 'number' && Number.isFinite(beta)) {
-    const isUpsideDown = beta < -48 && beta > -135;
-    const isUpright = beta > 48 && beta < 135;
-    const now = performance.now();
-    if (isUpsideDown && deviceOrientationUp) {
-      if (!invertSince) invertSince = now;
-      else if (now - invertSince > 450 && now - lastAutoFlipAt > 1400) {
-        deviceOrientationUp = false;
-        lastAutoFlipAt = now;
-        invertSince = 0;
-        flipHourglass();
-      }
-    } else if (isUpright && !deviceOrientationUp) {
-      if (!invertSince) invertSince = now;
-      else if (now - invertSince > 450 && now - lastAutoFlipAt > 1400) {
-        deviceOrientationUp = true;
-        lastAutoFlipAt = now;
-        invertSince = 0;
-        flipHourglass();
-      }
-    } else {
+
+  const clamped = Math.max(-75, Math.min(75, roll));
+  targetTiltDeg = Math.abs(clamped) < 4 ? 0 : clamped;
+
+  const isUpsideDown = pitch < -48 && pitch > -135;
+  const isUpright = pitch > 48 && pitch < 135;
+  const now = performance.now();
+  if (isUpsideDown && deviceOrientationUp) {
+    if (!invertSince) invertSince = now;
+    else if (now - invertSince > 450 && now - lastAutoFlipAt > 1400) {
+      deviceOrientationUp = false;
+      lastAutoFlipAt = now;
       invertSince = 0;
+      flipHourglass();
     }
+  } else if (isUpright && !deviceOrientationUp) {
+    if (!invertSince) invertSince = now;
+    else if (now - invertSince > 450 && now - lastAutoFlipAt > 1400) {
+      deviceOrientationUp = true;
+      lastAutoFlipAt = now;
+      invertSince = 0;
+      flipHourglass();
+    }
+  } else {
+    invertSince = 0;
   }
 }
 
-async function enableMotionSensors() {
+async function enableMotionSensors(announceToast) {
+  showMotionHint = false;
+  clearTimeout(motionHintTimer);
   if (typeof window.DeviceOrientationEvent === 'undefined') {
     sensorActive = false;
     sensorStateKey = 'motionUnsupported';
     syncControlUI();
+    if (announceToast) showToast(t('motionUnsupported'));
     return;
   }
   if (typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -1078,6 +1137,7 @@ async function enableMotionSensors() {
         prefs.motionEnabled = false;
         savePrefs();
         syncControlUI();
+        if (announceToast) showToast(t('motionDenied'));
         return;
       }
     } catch {
@@ -1086,18 +1146,21 @@ async function enableMotionSensors() {
       prefs.motionEnabled = false;
       savePrefs();
       syncControlUI();
+      if (announceToast) showToast(t('motionDenied'));
       return;
     }
   }
   sensorActive = true;
   sensorStateKey = 'motionOn';
+  manualTiltDeg = 0;
   prefs.motionEnabled = true;
   savePrefs();
   window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
   syncControlUI();
+  if (announceToast) showToast(t('motionOn'));
 }
 
-function disableMotionSensors() {
+function disableMotionSensors(announceToast) {
   sensorActive = false;
   sensorStateKey = 'motionOff';
   prefs.motionEnabled = false;
@@ -1106,6 +1169,7 @@ function disableMotionSensors() {
   targetTiltDeg = manualTiltDeg;
   invertSince = 0;
   syncControlUI();
+  if (announceToast) showToast(t('motionOff'));
 }
 
 // Auto-restore sensor permission gracefully on Android/desktop browsers that don't require gesture
@@ -1118,13 +1182,18 @@ if (prefs.motionEnabled && typeof DeviceOrientationEvent !== 'undefined' &&
 
 // Wire controls
 flipBtn.onclick = flipHourglass;
+motionBtn.onclick = () => {
+  sandAudio.unlock();
+  if (sensorActive) disableMotionSensors(true);
+  else enableMotionSensors(true);
+};
 muteBtn.onclick = toggleMute;
 pauseBtn.onclick = togglePause;
 resetBtn.onclick = resetFull;
 el('help').onclick = () => dialog.showModal();
 motionToggle.onclick = () => {
-  if (sensorActive) disableMotionSensors();
-  else enableMotionSensors();
+  if (sensorActive) disableMotionSensors(false);
+  else enableMotionSensors(false);
 };
 chimeToggle.onclick = () => {
   prefs.chime = !prefs.chime;
@@ -1161,15 +1230,16 @@ shareBtn.onclick = async () => {
 // Interactive tactile drag tilt on canvas (desktop / mouse / touch)
 canvas.addEventListener('pointerdown', event => {
   if (event.button && event.button !== 0) return;
+  if (sensorActive) return;
   dragStartX = event.clientX;
   dragBaseTilt = manualTiltDeg;
   try { canvas.setPointerCapture(event.pointerId); } catch {}
 });
 canvas.addEventListener('pointermove', event => {
-  if (dragStartX === null) return;
+  if (dragStartX === null || sensorActive) return;
   const dx = event.clientX - dragStartX;
   manualTiltDeg = Math.max(-75, Math.min(75, dragBaseTilt + dx * 0.45));
-  if (!sensorActive) targetTiltDeg = manualTiltDeg;
+  targetTiltDeg = manualTiltDeg;
   syncControlUI();
 });
 function endDrag() {
@@ -1197,6 +1267,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     dialog.showModal();
   } else if (key === ' ') {
+    if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
     event.preventDefault();
     flipHourglass();
   } else if (key.toLowerCase() === 'p') {
@@ -1206,18 +1277,21 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     toggleMute();
   } else if (key === 'ArrowLeft') {
+    if (sensorActive) return;
     event.preventDefault();
     manualTiltDeg = Math.max(-75, manualTiltDeg - 12);
-    if (!sensorActive) targetTiltDeg = manualTiltDeg;
+    targetTiltDeg = manualTiltDeg;
     syncControlUI();
   } else if (key === 'ArrowRight') {
+    if (sensorActive) return;
     event.preventDefault();
     manualTiltDeg = Math.min(75, manualTiltDeg + 12);
-    if (!sensorActive) targetTiltDeg = manualTiltDeg;
+    targetTiltDeg = manualTiltDeg;
     syncControlUI();
   } else if (key === '0') {
+    if (sensorActive) return;
     manualTiltDeg = 0;
-    if (!sensorActive) targetTiltDeg = 0;
+    targetTiltDeg = 0;
     syncControlUI();
   } else if (/^[1-5]$/.test(key)) {
     selectPreset(PRESETS[Number(key) - 1], false);
@@ -1326,6 +1400,16 @@ window.addEventListener('resize', () => {
 // Also ensure arrow/drag immediately redraws even when paused
 canvas.addEventListener('pointermove', () => ensureLoop());
 document.addEventListener('keydown', () => ensureLoop());
+
+// Subtle non-intrusive hint on touch devices when motion sensor is off
+if (!sensorActive && typeof window.DeviceOrientationEvent !== 'undefined' &&
+    window.matchMedia?.('(pointer: coarse)').matches) {
+  showMotionHint = true;
+  motionHintTimer = setTimeout(() => {
+    showMotionHint = false;
+    syncControlUI();
+  }, 5500);
+}
 
 // Boot
 translate();

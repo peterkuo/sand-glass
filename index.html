@@ -71,6 +71,14 @@
         </button>
 
         <div class="utility-btns">
+          <button id="motionBtn" type="button" class="icon-btn" aria-label="Enable flip &amp; tilt sensor" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="4" width="10" height="16" rx="2"/>
+              <path d="M11 17h2"/>
+              <path d="M3.5 8.5a9.5 9.5 0 0 0 0 7"/>
+              <path d="M20.5 8.5a9.5 9.5 0 0 1 0 7"/>
+            </svg>
+          </button>
           <button id="muteBtn" type="button" class="icon-btn" aria-label="Mute sand sound" aria-pressed="false">
             <svg id="iconSoundOn" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M11 5L6 9H3v6h3l5 4V5z"/>
@@ -97,7 +105,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">

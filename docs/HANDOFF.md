@@ -8,7 +8,8 @@
 ## 使用者已確認的偏好、專案例外及原因
 - 2026-12-25 一次性授權：直接完成設計、實作、自動化驗收、`offline.html`、`git` 提交、`gh` 建立公開倉 `peterkuo/sand-glass`、啟用 Pages（標記 `v001 · Beta`）、公開目錄走投遞箱 `--queue` 並完成收尾。
 - 分享按鈕（R053）：本專案屬純個人即時工具，置於「？」說明頁頂端（輸出 `#min=<m>&sand=<s>` 乾淨連結）。
-- `Beta` 標記：`version.js` 維持嚴格 `const RELEASE = 'v001';`，頁首顯示純文字不可點擊之 `v001 · Beta by TaiOne`。日後轉正式版前必先通過 Persona QA。
+- `Beta` 標記：`version.js` 現為 `const RELEASE = 'v002';`，頁首顯示純文字不可點擊之 `v002 · Beta by TaiOne`。日後轉正式版前必先通過 Persona QA。
+- 2026-12-26 依 `docs/REVIEW.md` 完成 `v002` 全量修繕（`BatchBC-UnlistedRem`）：修正 `gravSin` 落砂反向 Bug、橫屏感測軸向換算、粒子每幀閃爍與感測／鍵盤微傾打架；補齊同分鐘誤觸與重填 Undo（R099）及 Top Layer Toast（R098）、空白鍵不劫持聚焦按鈕、主頁單一視覺焦點；底部 `.dock` 右側補上直覺體感切換鍵 `#motionBtn`（與左側三顆砂色鍵形成 3-1-3 對稱，手機觸控首屏附 5.5 秒低調文字提示，不自動彈系統權限窗）。
 - 嚴禁無聲音訊防休眠：流動期間僅請求原生 `navigator.wakeLock.request('screen')`。
 
 ## 檔案分工、資料保存、版本與快取機制
@@ -56,11 +57,12 @@ node tools/publish-app.mjs sand-glass --publish --queue
 - Google Search Console：尚未設定（須另案確認）。
 
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`：**20/20 PASS**（含 18 語系完整度、離線單檔潔淨度、SW 預快取一致性、GoatCounter 隱私隔離、孤兒控件掃描、Beta 頁首與傾角流速單調性測試）。
-- `node tools/stability-lint.mjs sand-glass --strict`：**PASS（0 error, 0 warn）**。
-- `node tools/stability-smoke.mjs sand-glass`：**PASS（5/5 gates）**。
-- 無頭 Edge CDP 互動與截圖驗證：**0 console.error、0 pageerror**；桌面 `1280×800`、手機直式 `390×844`、手機橫式 `844×390`、`de` 長字、`ar` RTL（`dir="rtl"`）、`file://` `offline.html` 均無水平溢位；實測三色砂切換、靜音、暫停／繼續、鍵盤微傾（`傾角 24°` 與重力落砂修正）、翻轉、時長切換與「？」說明彈窗（分享／意見箱／其他應用連結）皆正常；視覺截圖確認手機頂列整齊單排對齊、白矽砂對比清晰。
-- 實機待測：iOS Safari `DeviceOrientationEvent.requestPermission()` 權限與 180° 實機翻轉靈敏度、Android Chrome 實機感測與 Wake Lock、實際沙聲主觀音量與音色微調、加入主畫面與離線重開。
+- `v002` 驗證結果（2026-12-26）：
+  - `node tools/prepare-preview.mjs`：重建 `offline.html`（`v002`）成功。
+  - `node --test tools/verify.mjs`：**20/20 PASS**（含 `gravSin` 正向驗證、無粒子每幀閃爍、`#motionBtn` 與 `popover="manual"` Top Layer Toast、18 語系完整度與離線單檔潔淨度）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs sand-glass`：**PASS（0 error, 0 warn）**。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs sand-glass`：**PASS（5/5 gates）**。
+- 實機待測：iOS Safari `DeviceOrientationEvent.requestPermission()` 權限與 180° 實機翻轉靈敏度、Android Chrome 實機橫屏感測軸向與 Wake Lock、實際沙聲主觀音量與音色微調、加入主畫面與離線重開。
 
 ## 已知限制與下一步
 - 已知限制：桌機與不支援感測器裝置自動以翻轉鍵與 `←／→`（或拖曳玻璃）操作；iOS 須在「？」開啟感測開關後授權。

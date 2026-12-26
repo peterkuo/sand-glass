@@ -354,11 +354,16 @@ test('sand-glass uses presets, mineral sands, zero silent audio, and Beta header
   const js = read('app.js');
   for (const min of [1, 3, 5, 15, 25]) assert.match(html, new RegExp(`id="preset${min}"`));
   for (const sand of ['Silica', 'Iron', 'Amber']) assert.match(html, new RegExp(`id="sand${sand}"`));
+  assert.match(html, /id="motionBtn"/);
+  assert.match(html, /id="toast"[^>]*popover="manual"/);
   assert.match(html, /class="beta-tag">· Beta</);
   assert.match(html, /class="byline">by TaiOne</);
   assert.match(js, /navigator\.wakeLock/);
   assert.match(js, /DeviceOrientationEvent/);
   assert.match(js, /flowRateForTilt/);
+  assert.match(js, /const gravSin = Math\.sin\(tiltRad \* 0\.42\);/, 'gravSin must be +Math.sin in clockwise-rotated canvas');
+  assert.doesNotMatch(js, /const gravSin = -Math\.sin/);
+  assert.doesNotMatch(js, /ctx\.fillStyle = pt\.splash \? pal\.light : \(Math\.random\(\)/, 'falling grain color must not flicker per frame');
   assert.doesNotMatch(js, /innerHTML\s*=/);
   // Check tilt curve monotonicity inside app.js
   const fnMatch = js.match(/function flowRateForTilt\(deg\) \{[\s\S]*?\n\}/);

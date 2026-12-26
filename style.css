@@ -227,14 +227,14 @@ button:hover:not(:disabled), select:hover, #offline:hover {
 }
 
 .preset[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: #e2dcd0;
+  border: 1.5px solid var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .preset[aria-pressed="true"]:hover {
-  background: #2f2a24;
+  background: #d8d1c2;
 }
 
 .dock {
@@ -328,12 +328,14 @@ button:hover:not(:disabled), select:hover, #offline:hover {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
 }
 
 .icon-btn {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: 50%;
   background: var(--chip-bg);
@@ -344,6 +346,7 @@ button:hover:not(:disabled), select:hover, #offline:hover {
 
 .icon-btn[aria-pressed="true"] {
   background: #d8d1c2;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
 .sr-only {
@@ -389,20 +392,24 @@ button:hover:not(:disabled), select:hover, #offline:hover {
   .dock {
     gap: 6px;
   }
+  .utility-btns {
+    gap: 2px;
+  }
   .flip-btn {
-    width: 58px;
-    height: 58px;
+    width: 56px;
+    height: 56px;
   }
   .presets {
     gap: 6px;
   }
 }
 
-/* Non-shifting floating Toast */
+/* Non-shifting floating Top-Layer Toast */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 8px);
+  inset: auto auto calc(max(18px, env(safe-area-inset-bottom, 0px)) + 8px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   max-width: min(90vw, 24rem);
   padding: 10px 16px;
@@ -410,7 +417,7 @@ button:hover:not(:disabled), select:hover, #offline:hover {
   background: var(--ink);
   color: var(--surface);
   font-size: 0.88rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   pointer-events: none;
   z-index: 40;
   text-align: center;
