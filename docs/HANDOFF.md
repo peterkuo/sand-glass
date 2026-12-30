@@ -67,3 +67,7 @@ node tools/publish-app.mjs sand-glass --publish --queue
 ## 已知限制與下一步
 - 已知限制：桌機與不支援感測器裝置自動以翻轉鍵與 `←／→`（或拖曳玻璃）操作；iOS 須在「？」開啟感測開關後授權。
 - 下一步：待 `gh-throttle` 冷卻解除（`2026-12-25T08:25:36Z`）後取得節流許可，建立 `peterkuo/sand-glass` 公開倉、啟用 Pages、執行 `publish-app.mjs sand-glass --publish --queue`、驗證正式站 HTTP 200／`version.js`／`offline.html`、更新交接與狀態板為 `done` 並釋放鎖。
+
+## 2026-12-30 搜尋辨識
+
+現名「傾斜沙漏」（Tilt Hourglass）。18 語名稱同步於首頁、離線版和目錄。沿用原網址、儲存鍵與操作，歷史版本保留舊名。

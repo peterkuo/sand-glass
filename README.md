@@ -1,4 +1,4 @@
-# Hourglass (`sand-glass`)
+# Tilt Hourglass (`sand-glass`)
 
 [Open Hourglass](https://peterkuo.github.io/sand-glass/) · [Browse more apps by TaiOne](https://peterkuo.github.io/webApps/)
 

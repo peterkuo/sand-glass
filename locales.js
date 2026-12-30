@@ -3,7 +3,7 @@
 const messages = {
   "en": {
     "name": "English",
-    "appName": "Hourglass",
+    "appName": "Tilt Hourglass",
     "minShort": "m",
     "flip": "Flip",
     "flipLabel": "Flip hourglass 180 degrees",
@@ -82,7 +82,7 @@ const messages = {
   },
   "zh-TW": {
     "name": "繁體中文",
-    "appName": "實體沙漏",
+    "appName": "傾斜沙漏",
     "minShort": "分",
     "flip": "翻轉",
     "flipLabel": "翻轉沙漏 180 度",
@@ -161,7 +161,7 @@ const messages = {
   },
   "zh-CN": {
     "name": "简体中文",
-    "appName": "实体沙漏",
+    "appName": "倾斜沙漏",
     "minShort": "分",
     "flip": "翻转",
     "flipLabel": "翻转沙漏 180 度",
@@ -240,7 +240,7 @@ const messages = {
   },
   "ja": {
     "name": "日本語",
-    "appName": "砂時計",
+    "appName": "傾ける砂時計",
     "minShort": "分",
     "flip": "反転",
     "flipLabel": "砂時計を180度反転",
@@ -319,7 +319,7 @@ const messages = {
   },
   "ko": {
     "name": "한국어",
-    "appName": "모래시계",
+    "appName": "기울이는 모래시계",
     "minShort": "분",
     "flip": "뒤집기",
     "flipLabel": "모래시계 180도 뒤집기",
@@ -398,7 +398,7 @@ const messages = {
   },
   "es": {
     "name": "Español",
-    "appName": "Reloj de arena",
+    "appName": "Reloj de arena inclinable",
     "minShort": "m",
     "flip": "Girar",
     "flipLabel": "Girar el reloj 180 grados",
@@ -477,7 +477,7 @@ const messages = {
   },
   "pt": {
     "name": "Português",
-    "appName": "Ampulheta",
+    "appName": "Ampulheta inclinável",
     "minShort": "m",
     "flip": "Virar",
     "flipLabel": "Virar ampulheta 180 graus",
@@ -556,7 +556,7 @@ const messages = {
   },
   "fr": {
     "name": "Français",
-    "appName": "Sablier",
+    "appName": "Sablier inclinable",
     "minShort": "m",
     "flip": "Retourner",
     "flipLabel": "Retourner le sablier de 180 degrés",
@@ -635,7 +635,7 @@ const messages = {
   },
   "de": {
     "name": "Deutsch",
-    "appName": "Sanduhr",
+    "appName": "Kippbare Sanduhr",
     "minShort": "m",
     "flip": "Wenden",
     "flipLabel": "Sanduhr um 180 Grad wenden",
@@ -714,7 +714,7 @@ const messages = {
   },
   "it": {
     "name": "Italiano",
-    "appName": "Clessidra",
+    "appName": "Clessidra inclinabile",
     "minShort": "m",
     "flip": "Capovolgi",
     "flipLabel": "Capovolgi la clessidra di 180 gradi",
@@ -793,7 +793,7 @@ const messages = {
   },
   "ru": {
     "name": "Русский",
-    "appName": "Песочные часы",
+    "appName": "Наклонные песочные часы",
     "minShort": "м",
     "flip": "Перевернуть",
     "flipLabel": "Перевернуть часы на 180 градусов",
@@ -872,7 +872,7 @@ const messages = {
   },
   "tr": {
     "name": "Türkçe",
-    "appName": "Kum saati",
+    "appName": "Eğilebilir kum saati",
     "minShort": "d",
     "flip": "Çevir",
     "flipLabel": "Kum saatini 180 derece çevir",
@@ -951,7 +951,7 @@ const messages = {
   },
   "ar": {
     "name": "العربية",
-    "appName": "ساعة رملية",
+    "appName": "ساعة رملية قابلة للإمالة",
     "minShort": "د",
     "flip": "قلب",
     "flipLabel": "قلب الساعة الرملية 180 درجة",
@@ -1030,7 +1030,7 @@ const messages = {
   },
   "hi": {
     "name": "हिन्दी",
-    "appName": "रेत घड़ी",
+    "appName": "झुकने वाली रेत घड़ी",
     "minShort": "मि",
     "flip": "पलटें",
     "flipLabel": "रेत घड़ी 180 डिग्री पलटें",
@@ -1109,7 +1109,7 @@ const messages = {
   },
   "bn": {
     "name": "বাংলা",
-    "appName": "বালিঘড়ি",
+    "appName": "কাত করা বালিঘড়ি",
     "minShort": "মি",
     "flip": "উল্টান",
     "flipLabel": "বালিঘড়ি ১৮০ ডিগ্রি উল্টান",
@@ -1188,7 +1188,7 @@ const messages = {
   },
   "id": {
     "name": "Bahasa Indonesia",
-    "appName": "Jam pasir",
+    "appName": "Jam Pasir Miring",
     "minShort": "m",
     "flip": "Balik",
     "flipLabel": "Balik jam pasir 180 derajat",
@@ -1267,7 +1267,7 @@ const messages = {
   },
   "vi": {
     "name": "Tiếng Việt",
-    "appName": "Đồng hồ cát",
+    "appName": "Đồng hồ cát nghiêng",
     "minShort": "p",
     "flip": "Lật",
     "flipLabel": "Lật đồng hồ cát 180 độ",
@@ -1346,7 +1346,7 @@ const messages = {
   },
   "th": {
     "name": "ไทย",
-    "appName": "นาฬิกาทราย",
+    "appName": "นาฬิกาทรายเอียงได้",
     "minShort": "น",
     "flip": "พลิก",
     "flipLabel": "พลิกนาฬิกาทราย 180 องศา",
